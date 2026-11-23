@@ -4,7 +4,7 @@ import { runs } from "./config.js";
 import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
-import { createIdentity, verifySignature, encode, decode, hashHex, hexToBytes, type Value } from "@seance/core";
+import { createIdentity, verifySignature, encode, decode, hashHex, hexToBytes, type Value } from "@ouija/core";
 
 const arbSeed = fc.uint8Array({ minLength: 32, maxLength: 32 });
 const opts = { numRuns: runs(200) };
@@ -86,7 +86,7 @@ describe("slice 2 on top of slice 1 (encoding + hashing)", () => {
   });
 });
 
-import { boundedMemo } from "@seance/core";
+import { boundedMemo } from "@ouija/core";
 
 describe("slice 2 follow-up: bounded memo and cached verification", () => {
   it("memo never exceeds its bound and evicts the least recently used key", () => {

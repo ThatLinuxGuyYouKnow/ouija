@@ -4,7 +4,7 @@ import { runs } from "./config.js";
 import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
-import { append, computeId, signingBytes, encode, decode, hashHex, verifySignature, createIdentity, emptyStore, verifyEntry, hexToBytes, bytesToHex, type Value, type Entry, type Store, type Identity } from "@seance/core";
+import { append, computeId, signingBytes, encode, decode, hashHex, verifySignature, createIdentity, emptyStore, verifyEntry, hexToBytes, bytesToHex, type Value, type Entry, type Store, type Identity } from "@ouija/core";
 
 const arbSeed = fc.uint8Array({ minLength: 32, maxLength: 32 });
 const arbHlc = fc.record({ wall: fc.maxSafeNat(), counter: fc.nat(1000) });

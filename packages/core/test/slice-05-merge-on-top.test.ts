@@ -5,7 +5,7 @@ import {
   append, authors, bytesToHex, chainOf, createIdentity, decode, emptyStore, encode, hexToBytes, merge, storeOf,
   verifyEntry, verifyStore,
   type Entry, type Store, type Value,
-} from "@seance/core";
+} from "@ouija/core";
 import { arbMask, arbOps, arbTriple, buildStore, idents, ids, independentEntryValid, mutations, prefixes, subset, tamper } from "./helpers.js";
 
 const opts = { numRuns: runs(200) };

@@ -9,9 +9,9 @@
     "noEmit": true,
     "lib": ["ES2022", "DOM"],
     "paths": {
-      "@seance/core": ["./packages/core/src/index.ts"],
-      "@seance/sync": ["./packages/sync/src/index.ts"],
-      "@seance/transports": ["./packages/transports/src/index.ts"]
+      "@ouija/core": ["./packages/core/src/index.ts"],
+      "@ouija/sync": ["./packages/sync/src/index.ts"],
+      "@ouija/transports": ["./packages/transports/src/index.ts"]
     }
   },
   "include": ["packages/*/src", "packages/*/test", "apps/*/src"]

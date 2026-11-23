@@ -1,4 +1,4 @@
-/** Seance core: per-author signed, hash-linked append-only logs. Pure, no I/O. */
+/** Ouija core: per-author signed, hash-linked append-only logs. Pure, no I/O. */
 export * from "./encoding.js";
 export * from "./crypto.js";
 export * from "./entry.js";

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
-import { encode, decode, DecodeError, hashHex, type Value } from "@seance/core";
+import { encode, decode, DecodeError, hashHex, type Value } from "@ouija/core";
 
 const arbValue: fc.Arbitrary<Value> = fc.letrec<{ v: Value }>((tie) => ({
   v: fc.oneof(

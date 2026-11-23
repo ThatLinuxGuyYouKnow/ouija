@@ -1,8 +1,8 @@
 ---
 inclusion: always
 ---
-# Seance: product
-Seance is a small TypeScript framework for tamper-evident, offline-first shared state.
+# Ouija: product
+Ouija is a small TypeScript framework for tamper-evident, offline-first shared state.
 Two devices exchange state over zero-server channels (copy/paste tokens first, then animated QR, then LAN) and merge without conflicts.
 
 ## Guarantees we claim (and only these)

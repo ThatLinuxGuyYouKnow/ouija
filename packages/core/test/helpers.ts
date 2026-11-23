@@ -5,7 +5,7 @@ import { bytesToHex as rawHex } from "@noble/hashes/utils";
 import {
   append, authors, boundedMemo, bytesToHex, chainOf, storeOf, computeId, createIdentity, emptyStore, encode, hexToBytes,
   type Entry, type Identity, type Store, type Value,
-} from "@seance/core";
+} from "@ouija/core";
 
 /**
  * Test identities with memoized signing. Ed25519 signing is deterministic, so

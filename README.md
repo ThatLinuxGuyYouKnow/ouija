@@ -1,4 +1,4 @@
-# Seance
+# Ouija
 
 Tamper-evident, offline-first shared state. Two devices sync over zero-server channels (copy/paste tokens, animated QR, local network) and merge without conflicts.
 
@@ -14,7 +14,7 @@ Tamper-evident, offline-first shared state. Two devices sync over zero-server ch
 | `apps/incident` | App 2: air-gapped incident chain-of-custody |
 | `.kiro/` | Specs, steering and hooks used to build this |
 
-## What Seance guarantees
+## What Ouija guarantees
 1. Tamper-evidence for anyone holding a previously seen head.
 2. Author attribution via Ed25519 signatures.
 3. Equivocation (forked chains) is detected and kept as evidence.

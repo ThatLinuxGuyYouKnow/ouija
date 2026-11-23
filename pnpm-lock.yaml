@@ -23,25 +23,25 @@ importers:
 
   apps/incident:
     dependencies:
-      '@seance/core':
+      '@ouija/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@seance/sync':
+      '@ouija/sync':
         specifier: workspace:*
         version: link:../../packages/sync
-      '@seance/transports':
+      '@ouija/transports':
         specifier: workspace:*
         version: link:../../packages/transports
 
   apps/ledger:
     dependencies:
-      '@seance/core':
+      '@ouija/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@seance/sync':
+      '@ouija/sync':
         specifier: workspace:*
         version: link:../../packages/sync
-      '@seance/transports':
+      '@ouija/transports':
         specifier: workspace:*
         version: link:../../packages/transports
 
@@ -56,7 +56,7 @@ importers:
 
   packages/sync:
     dependencies:
-      '@seance/core':
+      '@ouija/core':
         specifier: workspace:*
         version: link:../core
       fflate:
@@ -65,7 +65,7 @@ importers:
 
   packages/transports:
     dependencies:
-      '@seance/sync':
+      '@ouija/sync':
         specifier: workspace:*
         version: link:../sync
 
