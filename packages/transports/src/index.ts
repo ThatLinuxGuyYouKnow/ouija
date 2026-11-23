@@ -1,6 +1,7 @@
 /** Transports move frames. They know nothing about entries or logs. */
 import type { Frame } from "@ouija/sync";
 export type { Frame } from "@ouija/sync";
+export * from "./token.js";
 
 export interface Transport {
   send(frame: Frame): Promise<void>;
