@@ -88,3 +88,18 @@ export const ids = (s: Store): string[] => [...s.entries.keys()].sort();
 
 /** Fresh, caller-owned signature cache for one property-test run; see core's VerifyCache docs. */
 export const verifyCache = (): VerifyCache => boundedMemo<boolean>(20000);
+
+/** Deterministic shuffle (same approach as core's test helpers): a seeded pseudo-random sort key per element. */
+export const shuffle = <T,>(xs: T[], seed: number): T[] =>
+  xs.map((x, i) => ({ x, k: Math.sin(seed + i * 12.9898) })).sort((a, b) => a.k - b.k).map((o) => o.x);
+
+/** Duplicates zero or more elements of `xs`, at positions and counts chosen by `picks` (each pick duplicates one existing element in place). */
+export function dup<T>(xs: T[], picks: number[]): T[] {
+  const out = xs.slice();
+  for (const p of picks) {
+    if (out.length === 0) break;
+    const i = ((p % out.length) + out.length) % out.length;
+    out.splice(i, 0, out[i]!);
+  }
+  return out;
+}
