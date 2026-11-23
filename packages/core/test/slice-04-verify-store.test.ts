@@ -1,81 +1,13 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import * as ed from "@noble/ed25519";
-import { sha256 } from "@noble/hashes/sha256";
-import { bytesToHex as rawHex } from "@noble/hashes/utils";
 import {
-  append, authors, chainOf, computeId, createIdentity, decode, emptyStore, encode, hexToBytes, bytesToHex,
+  append, authors, chainOf, computeId, createIdentity, decode, emptyStore, encode, hexToBytes,
   storeOf, verifyEntry, verifyStore, verifySignature,
   type Entry, type Identity, type Store, type Value,
 } from "@seance/core";
+import { arbOps, buildStore, idents, independentlyValid, mutations, shuffle, tamper } from "./helpers.js";
 
 const opts = { numRuns: 60 };
-const idents: Identity[] = [1, 2, 3].map((n) => createIdentity(new Uint8Array(32).fill(n)));
-
-const arbOp = fc.record({
-  who: fc.integer({ min: 0, max: 2 }),
-  withDep: fc.boolean(),
-  kind: fc.string({ maxLength: 8 }),
-  body: fc.uint8Array({ minLength: 1, maxLength: 16 }),
-  hlc: fc.record({ wall: fc.maxSafeNat(), counter: fc.nat(100) }),
-});
-const arbOps = fc.array(arbOp, { minLength: 2, maxLength: 9 });
-
-/** Builds one shared store as if three authors had already synced. */
-type Op = typeof arbOp extends fc.Arbitrary<infer T> ? T : never;
-function buildStore(ops: Op[]): Store {
-  let store = emptyStore();
-  for (const op of ops) {
-    const me = idents[op.who]!;
-    const deps: Record<string, string> = {};
-    if (op.withDep) {
-      const other = idents[(op.who + 1) % 3]!;
-      const head = chainOf(store, other.id).at(-1);
-      if (head) deps[other.id] = head.id;
-    }
-    store = append(store, me, { kind: op.kind, body: op.body, hlc: op.hlc, deps }).store;
-  }
-  return store;
-}
-
-type Mutation = "kind" | "body" | "seq" | "wall" | "prev" | "deps" | "sig" | "author";
-const mutations: Mutation[] = ["kind", "body", "seq", "wall", "prev", "deps", "sig", "author"];
-
-function mutate(e: Entry, m: Mutation, pos: number): Entry {
-  switch (m) {
-    case "kind": return { ...e, kind: e.kind + "!" };
-    case "body": return { ...e, body: Uint8Array.of(...e.body, 1) };
-    case "seq": return { ...e, seq: e.seq + 1 };
-    case "wall": return { ...e, hlc: { ...e.hlc, wall: e.hlc.wall + 1 } };
-    case "prev": return { ...e, prev: e.prev === null ? "f".repeat(64) : e.prev.replace(/./, (c) => (c === "0" ? "1" : "0")) };
-    case "deps": return { ...e, deps: { ...e.deps, ["a".repeat(64)]: "b".repeat(64) } };
-    case "sig": {
-      const s = hexToBytes(e.sig);
-      s[pos % s.length]! ^= 1;
-      return { ...e, sig: bytesToHex(s) };
-    }
-    case "author": return { ...e, author: idents.find((i) => i.id !== e.author)!.id };
-  }
-}
-
-/** Replace one entry in place (store key unchanged), or re-key it under a recomputed id. */
-function tamper(store: Store, target: number, m: Mutation, pos: number, rehash: boolean): Store {
-  const all = [...store.entries.entries()];
-  const [key, e] = all[target % all.length]!;
-  let changed = mutate(e, m, pos);
-  const m2 = new Map(store.entries);
-  if (rehash && m !== "sig") {
-    m2.delete(key);
-    changed = { ...changed, id: computeId(changed) };
-    m2.set(changed.id, changed);
-  } else {
-    m2.set(key, changed);
-  }
-  return { entries: m2 };
-}
-
-const shuffle = <T,>(xs: T[], seed: number): T[] =>
-  xs.map((x, i) => ({ x, k: Math.sin(seed + i * 12.9898) })).sort((a, b) => a.k - b.k).map((o) => o.x);
 
 describe("slice 4: verifyStore", () => {
   it("a store built only with append has no evidence", () => {
@@ -200,30 +132,6 @@ describe("slice 4: verifyStore", () => {
     );
   });
 });
-
-/** Independent re-implementation using only raw primitives and hand-built bytes. */
-function independentlyValid(store: Store): boolean {
-  for (const [key, e] of store.entries) {
-    if (key !== e.id) return false;
-    const bytes = encode({
-      author: e.author, seq: e.seq, prev: e.prev, deps: e.deps, kind: e.kind, body: e.body,
-      hlc: { wall: e.hlc.wall, counter: e.hlc.counter },
-    } as Value);
-    if (rawHex(sha256(bytes)) !== e.id) return false;
-    try {
-      if (!ed.verify(hexToBytes(e.sig), hexToBytes(e.id), hexToBytes(e.author))) return false;
-    } catch {
-      return false;
-    }
-    if (e.seq === 0) {
-      if (e.prev !== null) return false;
-    } else {
-      const p = e.prev === null ? undefined : store.entries.get(e.prev);
-      if (!p || p.author !== e.author || p.seq !== e.seq - 1) return false;
-    }
-  }
-  return true;
-}
 
 describe("slice 4 on top of slices 1..3", () => {
   it("verifyStore agrees with an independent raw-noble/raw-sha256 checker on clean and tampered stores", () => {
