@@ -1,0 +1,43 @@
+import * as ed from "@noble/ed25519";
+import { sha256 } from "@noble/hashes/sha256";
+import { sha512 } from "@noble/hashes/sha512";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
+
+// noble-ed25519 needs a sync SHA-512 supplied once. Pure, no I/O.
+ed.etc.sha512Sync = (...m: Uint8Array[]) => sha512(ed.etc.concatBytes(...m));
+
+export type Hex = string;
+
+export const HEX_ID = /^[0-9a-f]{64}$/;
+export const HEX_SIG = /^[0-9a-f]{128}$/;
+
+export function hashHex(data: Uint8Array): Hex {
+  return bytesToHex(sha256(data));
+}
+
+export interface Identity {
+  /** Ed25519 public key, lowercase hex (64 chars). Used as the author id. */
+  readonly id: Hex;
+  /** Sign a message; returns lowercase hex signature (128 chars). */
+  sign(message: Uint8Array): Hex;
+}
+
+/** Deterministic identity from a 32-byte seed. Caller supplies the randomness. */
+export function createIdentity(seed: Uint8Array): Identity {
+  if (seed.length !== 32) throw new RangeError("seed must be 32 bytes");
+  const secret = seed.slice();
+  const id = bytesToHex(ed.getPublicKey(secret));
+  return { id, sign: (m) => bytesToHex(ed.sign(m, secret)) };
+}
+
+/** Never throws; malformed input is simply invalid. */
+export function verifySignature(sigHex: Hex, message: Uint8Array, authorHex: Hex): boolean {
+  if (!HEX_SIG.test(sigHex) || !HEX_ID.test(authorHex)) return false;
+  try {
+    return ed.verify(hexToBytes(sigHex), message, hexToBytes(authorHex));
+  } catch {
+    return false;
+  }
+}
+
+export { hexToBytes, bytesToHex };

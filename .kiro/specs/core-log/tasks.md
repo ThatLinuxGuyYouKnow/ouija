@@ -1,7 +1,7 @@
 # Tasks: core-log
-- [ ] 1. Canonical encoding + hashing (encode, decode, id) with round-trip property test
-- [ ] 2. Identity + sign/verify wrappers over @noble/ed25519
-- [ ] 3. `append` and `verifyEntry` (R1, R2)
+- [x] 1. Canonical encoding + hashing (encode, decode, id) with round-trip property test
+- [x] 2. Identity + sign/verify wrappers over @noble/ed25519
+- [x] 3. `append` and `verifyEntry` (R1, R2)
 - [ ] 4. Store indexing, `verifyStore`, broken-link detection (R2)
 - [ ] 5. `merge` + properties P1, P3 (R3)
 - [ ] 6. Mutation property P2 (any byte flip detected)
