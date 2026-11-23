@@ -2,6 +2,7 @@ import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
 import { sha512 } from "@noble/hashes/sha512";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
+import { boundedMemo } from "./memo.js";
 
 // noble-ed25519 needs a sync SHA-512 supplied once. Pure, no I/O.
 ed.etc.sha512Sync = (...m: Uint8Array[]) => sha512(ed.etc.concatBytes(...m));
@@ -30,14 +31,28 @@ export function createIdentity(seed: Uint8Array): Identity {
   return { id, sign: (m) => bytesToHex(ed.sign(m, secret)) };
 }
 
+// Ed25519 verification costs ~4x signing, and merge/verifyStore re-check the same
+// entries on every sync. The result depends only on (sig, author, message), so a
+// bounded memo is safe. Only short messages (entry ids are 32 bytes) are cached.
+const verifyMemo = boundedMemo<boolean>(4096);
+const MEMO_MAX_MESSAGE = 64;
+
 /** Never throws; malformed input is simply invalid. */
 export function verifySignature(sigHex: Hex, message: Uint8Array, authorHex: Hex): boolean {
   if (!HEX_SIG.test(sigHex) || !HEX_ID.test(authorHex)) return false;
-  try {
-    return ed.verify(hexToBytes(sigHex), message, hexToBytes(authorHex));
-  } catch {
-    return false;
+  const key = message.length <= MEMO_MAX_MESSAGE ? `${sigHex}${authorHex}${bytesToHex(message)}` : null;
+  if (key !== null) {
+    const hit = verifyMemo.get(key);
+    if (hit !== undefined) return hit;
   }
+  let ok: boolean;
+  try {
+    ok = ed.verify(hexToBytes(sigHex), message, hexToBytes(authorHex));
+  } catch {
+    ok = false;
+  }
+  if (key !== null) verifyMemo.set(key, ok);
+  return ok;
 }
 
 export { hexToBytes, bytesToHex };

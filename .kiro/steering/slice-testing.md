@@ -5,7 +5,7 @@ inclusion: always
 Every task in a spec is a slice. Each slice ships with tests, and those tests must also exercise the slices before it.
 
 ## Rules
-1. Each slice gets `test/slice-NN-<name>.test.ts` (NN = task number within its package spec).
+1. Each slice gets `test/slice-NN-<name>.test.ts` (NN = task number within its package spec). Slow slices may put the integration section in `test/slice-NN-<name>-on-top.test.ts` so Vitest can run both files in parallel.
 2. Slice N's file has two sections:
    - `describe("slice N: <name>")`: tests for the new behavior alone.
    - `describe("slice N on top of 1..N-1")`: integration tests that run the new code together with earlier slices (e.g. encode -> decode, then hash, sign, append, verify).

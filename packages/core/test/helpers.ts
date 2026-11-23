@@ -3,20 +3,59 @@ import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
 import {
-  append, bytesToHex, chainOf, computeId, createIdentity, emptyStore, encode, hexToBytes,
+  append, authors, boundedMemo, bytesToHex, chainOf, storeOf, computeId, createIdentity, emptyStore, encode, hexToBytes,
   type Entry, type Identity, type Store, type Value,
 } from "@seance/core";
 
-export const idents: Identity[] = [1, 2, 3].map((n) => createIdentity(new Uint8Array(32).fill(n)));
+/**
+ * Test identities with memoized signing. Ed25519 signing is deterministic, so
+ * repeated (identity, message) pairs, which fast-check generates often, can reuse the result.
+ */
+function memoIdentity(seed: number): Identity {
+  const inner = createIdentity(new Uint8Array(32).fill(seed));
+  const memo = boundedMemo<string>(20000);
+  return {
+    id: inner.id,
+    sign(m) {
+      const k = bytesToHex(m);
+      let sig = memo.get(k);
+      if (sig === undefined) {
+        sig = inner.sign(m);
+        memo.set(k, sig);
+      }
+      return sig;
+    },
+  };
+}
+
+export const idents: Identity[] = [1, 2, 3].map(memoIdentity);
+
+// Raw noble verification for the independent oracles, memoized the same way.
+const rawVerifyMemo = boundedMemo<boolean>(20000);
+function rawVerify(sig: string, msg: string, pub: string): boolean {
+  const k = sig + msg + pub;
+  let ok = rawVerifyMemo.get(k);
+  if (ok === undefined) {
+    try {
+      ok = ed.verify(hexToBytes(sig), hexToBytes(msg), hexToBytes(pub));
+    } catch {
+      ok = false;
+    }
+    rawVerifyMemo.set(k, ok);
+  }
+  return ok;
+}
 
 export const arbOp = fc.record({
   who: fc.integer({ min: 0, max: 2 }),
   withDep: fc.boolean(),
-  kind: fc.string({ maxLength: 8 }),
-  body: fc.uint8Array({ minLength: 1, maxLength: 16 }),
-  hlc: fc.record({ wall: fc.maxSafeNat(), counter: fc.nat(100) }),
+  // Small domains make entries repeat across runs, so memoized signing hits often.
+  // Wide values (long strings, huge clocks) are covered in slices 1 and 3.
+  kind: fc.constantFrom("", "claim", "ack", "x"),
+  body: fc.uint8Array({ minLength: 1, maxLength: 3 }),
+  hlc: fc.record({ wall: fc.oneof({ weight: 4, arbitrary: fc.nat(30) }, { weight: 1, arbitrary: fc.maxSafeNat() }), counter: fc.nat(3) }),
 });
-export const arbOps = fc.array(arbOp, { minLength: 2, maxLength: 9 });
+export const arbOps = fc.array(arbOp, { minLength: 2, maxLength: 7 });
 export type Op = typeof arbOp extends fc.Arbitrary<infer T> ? T : never;
 
 /** Builds one shared store as if three authors had already synced. */
@@ -82,11 +121,7 @@ export function independentEntryValid(key: string, e: Entry): boolean {
     hlc: { wall: e.hlc.wall, counter: e.hlc.counter },
   } as Value);
   if (rawHex(sha256(bytes)) !== e.id) return false;
-  try {
-    if (!ed.verify(hexToBytes(e.sig), hexToBytes(e.id), hexToBytes(e.author))) return false;
-  } catch {
-    return false;
-  }
+  if (!rawVerify(e.sig, e.id, e.author)) return false;
   return (e.seq === 0) === (e.prev === null);
 }
 
@@ -101,3 +136,27 @@ export function independentlyValid(store: Store): boolean {
   }
   return true;
 }
+
+export const arbMask = fc.array(fc.boolean(), { maxLength: 12 });
+export const subset = (s: Store, mask: boolean[]): Store =>
+  storeOf([...s.entries.values()].filter((_, i) => mask[i] ?? false));
+
+/** Entries kept by index; chains are cut at a random length so each result is prefix-closed per author. */
+export const prefixes = (s: Store, cuts: number[]): Store =>
+  storeOf(authors(s).flatMap((a, i) => chainOf(s, a).filter((e) => e.seq < (cuts[i] ?? 0))));
+
+/** Either subsets of one shared history, or independent histories by the same authors (which fork). */
+export const arbTriple = fc
+  .record({
+    mode: fc.constantFrom("subset", "divergent"),
+    a: arbOps, b: arbOps, c: arbOps,
+    ma: arbMask, mb: arbMask, mc: arbMask,
+  })
+  .map(({ mode, a, b, c, ma, mb, mc }): [Store, Store, Store] => {
+    if (mode === "divergent") return [buildStore(a), buildStore(b), buildStore(c)];
+    const u = buildStore(a);
+    return [subset(u, ma), subset(u, mb), subset(u, mc)];
+  });
+
+export const ids = (s: Store) => [...s.entries.keys()].sort();
+

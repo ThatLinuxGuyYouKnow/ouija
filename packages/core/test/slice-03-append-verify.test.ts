@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
+import { runs } from "./config.js";
 import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
@@ -12,7 +13,7 @@ const arbInput = fc.record({
   body: fc.uint8Array({ maxLength: 64 }),
   hlc: arbHlc,
 });
-const opts = { numRuns: 200 };
+const opts = { numRuns: runs(200) };
 
 function build(id: Identity, inputs: Array<{ kind: string; body: Uint8Array; hlc: { wall: number; counter: number } }>) {
   let store: Store = emptyStore();
@@ -212,5 +213,19 @@ describe("slice 3 on top of slices 1 and 2", () => {
       }),
       opts,
     );
+  });
+});
+
+describe("slice 3 follow-up: verification memo does not trust previously verified entries", () => {
+  it("editing an already-verified entry object in place is still detected", () => {
+    const id = createIdentity(new Uint8Array(32).fill(8));
+    const { entry } = append(emptyStore(), id, { kind: "k", body: Uint8Array.of(1, 2), hlc: { wall: 1, counter: 0 } });
+    expect(verifyEntry(entry)).toEqual([]);
+    expect(verifyEntry(entry)).toEqual([]); // warm
+    const tampered = entry as { -readonly [K in keyof Entry]: Entry[K] };
+    tampered.body = Uint8Array.of(9);
+    expect(verifyEntry(entry)).toContainEqual({ type: "bad-id", id: entry.id });
+    tampered.kind = "other";
+    expect(verifyEntry(entry).length).toBeGreaterThan(0);
   });
 });

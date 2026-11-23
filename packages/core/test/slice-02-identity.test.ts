@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
+import { runs } from "./config.js";
 import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
 import { createIdentity, verifySignature, encode, decode, hashHex, hexToBytes, type Value } from "@seance/core";
 
 const arbSeed = fc.uint8Array({ minLength: 32, maxLength: 32 });
-const opts = { numRuns: 100 };
+const opts = { numRuns: runs(200) };
 
 describe("slice 2: identity", () => {
   it("same seed gives same id and signature; id is 64 lowercase hex", () => {
@@ -82,5 +83,50 @@ describe("slice 2 on top of slice 1 (encoding + hashing)", () => {
     const sig = id.sign(h({ a: 1, b: "x" }));
     expect(verifySignature(sig, h({ b: "x", a: 1 }), id.id)).toBe(true); // key order irrelevant
     expect(verifySignature(sig, h({ a: 2, b: "x" }), id.id)).toBe(false);
+  });
+});
+
+import { boundedMemo } from "@seance/core";
+
+describe("slice 2 follow-up: bounded memo and cached verification", () => {
+  it("memo never exceeds its bound and evicts the least recently used key", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 8 }), fc.array(fc.string({ maxLength: 3 }), { maxLength: 60 }), (max, keys) => {
+        const m = boundedMemo<number>(max);
+        keys.forEach((k, i) => {
+          m.set(k, i);
+          expect(m.size).toBeLessThanOrEqual(max);
+          expect(m.get(k)).toBe(i); // the key just written is always present
+        });
+      }),
+      opts,
+    );
+    const m = boundedMemo<number>(2);
+    m.set("a", 1);
+    m.set("b", 2);
+    m.get("a"); // a is now most recent
+    m.set("c", 3);
+    expect(m.get("b")).toBeUndefined();
+    expect(m.get("a")).toBe(1);
+    expect(m.get("c")).toBe(3);
+    expect(() => boundedMemo(0)).toThrow(RangeError);
+  });
+
+  it("verifySignature gives the same answer cold and hot, for valid and invalid input", () => {
+    fc.assert(
+      fc.property(arbSeed, fc.uint8Array({ maxLength: 80 }), fc.nat(), (seed, msg, pos) => {
+        const id = createIdentity(seed);
+        const sig = id.sign(msg);
+        const bad = hexToBytes(sig);
+        bad[pos % bad.length]! ^= 1;
+        const badHex = Array.from(bad, (b) => b.toString(16).padStart(2, "0")).join("");
+        for (let i = 0; i < 3; i++) {
+          expect(verifySignature(sig, msg, id.id)).toBe(true);
+          expect(verifySignature(badHex, msg, id.id)).toBe(false);
+          expect(verifySignature(sig, Uint8Array.of(...msg, 0), id.id)).toBe(false);
+        }
+      }),
+      { numRuns: runs(80) },
+    );
   });
 });
