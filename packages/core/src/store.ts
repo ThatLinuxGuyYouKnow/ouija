@@ -1,5 +1,5 @@
 import type { Hex } from "./crypto.js";
-import { verifyEntry, type Entry, type Evidence, type Store, type VerifyCache } from "./entry.js";
+import { CHECKPOINT_KIND, headOf, verifyEntry, type Entry, type Evidence, type Store, type VerifyCache } from "./entry.js";
 
 /** Build a store from entries, keyed by each entry's id. */
 export function storeOf(entries: Iterable<Entry>): Store {
@@ -24,7 +24,9 @@ export function chainOf(store: Store, author: Hex): Entry[] {
 export function evidenceKey(ev: Evidence): string {
   return ev.type === "equivocation"
     ? `equivocation|${ev.author}|${ev.seq}|${ev.ids.join(",")}`
-    : `${ev.type}|${ev.id}`;
+    : ev.type === "contradicts-checkpoint"
+      ? `contradicts-checkpoint|${ev.author}|${ev.checkpoint}|${ev.head}`
+      : `${ev.type}|${ev.id}`;
 }
 
 /** True when `e` claims a predecessor that the store does not hold in the right place. */
@@ -63,11 +65,56 @@ function equivocations(valid: Entry[]): Evidence[] {
 }
 
 /**
+ * True when walking `prev` from `from` (inclusive) ever reaches `target`,
+ * using only the valid entries supplied (a broken or missing link just means
+ * the walk stops, same as a chain that does not include the target).
+ */
+function chainIncludes(byId: Map<Hex, Entry>, from: Hex, target: Hex): boolean {
+  let cur: Hex | null | undefined = from;
+  while (cur) {
+    if (cur === target) return true;
+    cur = byId.get(cur)?.prev;
+  }
+  return false;
+}
+
+/**
+ * For every valid checkpoint entry (kind "checkpoint", one dep carrying the
+ * attested (author, head) pair), checks whether that author's *current*
+ * chain, as seen in this store, still passes through the attested head.
+ * If the current head for that author is not a descendant of H (walking
+ * `prev` back from it never reaches H), something was rewritten after the
+ * checkpoint was made: report `contradicts-checkpoint` naming the offending
+ * author, the checkpoint that was violated, and the head it attested to (R5.2).
+ *
+ * Only individually-valid entries are considered, on both sides: a forged
+ * checkpoint or a forged chain entry is caught by bad-id/bad-signature, not
+ * miscategorized as a checkpoint contradiction.
+ */
+function contradictsCheckpoint(valid: Entry[]): Evidence[] {
+  const byId = new Map(valid.map((e) => [e.id, e] as const));
+  const validStore: Store = { entries: byId };
+  const out: Evidence[] = [];
+  for (const e of valid) {
+    if (e.kind !== CHECKPOINT_KIND) continue;
+    const entries = Object.entries(e.deps);
+    if (entries.length !== 1) continue; // malformed checkpoint shape; not our job to flag that here
+    const [author, head] = entries[0]!;
+    const currentHead = headOf(validStore, author);
+    if (!currentHead) continue; // nothing of that author's is in this store (yet)
+    if (!chainIncludes(byId, currentHead.id, head)) {
+      out.push({ type: "contradicts-checkpoint", author, checkpoint: e.id, head: currentHead.id });
+    }
+  }
+  return out;
+}
+
+/**
  * Verifies every entry on its own (id, signature, local seq/prev rules),
- * every prev link across the store (present, same author, seq - 1), and
- * flags any (author, seq) claimed by two different valid entries as
- * equivocation. Output is deduplicated and sorted, so it does not depend on
- * insertion order.
+ * every prev link across the store (present, same author, seq - 1), flags
+ * any (author, seq) claimed by two different valid entries as equivocation,
+ * and flags any author whose current chain no longer passes through a head
+ * that someone previously counter-signed in a checkpoint.
  *
  * Limits: a store that lost only its newest entries still verifies. That is
  * caught by comparing against a head someone saw earlier, not by this function.
@@ -96,5 +143,6 @@ export function verifyStore(store: Store, cache?: VerifyCache): Evidence[] {
     if (problems.length === 0) valid.push(e);
   }
   for (const ev of equivocations(valid)) add(ev);
+  for (const ev of contradictsCheckpoint(valid)) add(ev);
   return [...found.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
 }

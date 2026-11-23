@@ -21,6 +21,10 @@ Deterministic CBOR-like encoding written by hand over a closed set of types (uin
 - Per-author chains + set-union merge make merge commutative by construction; no consensus needed.
 - HLC is carried for ordering ties only; never used for trust.
 - Equivocating entries are both kept, flagged by `verifyStore`.
+- A checkpoint is an ordinary signed `Entry` (`kind: "checkpoint"`, empty body) whose single
+  `deps` entry carries the attested (author, head) pair — no new wire shape or body encoding.
+  `verifyStore` flags `contradicts-checkpoint` when that author's current head (among valid
+  entries) no longer descends from the attested head via `prev`.
 
 ## Testing strategy
 fast-check arbitraries: `arbIdentity`, `arbChain`, `arbMultiAuthorStore`, `arbMutation`. Properties P1..P5 from requirements.

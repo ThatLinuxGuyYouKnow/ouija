@@ -56,7 +56,8 @@ export type Evidence =
   | { type: "equivocation"; author: Hex; seq: number; ids: [Hex, Hex] }
   | { type: "broken-link"; id: Hex }
   | { type: "bad-signature"; id: Hex }
-  | { type: "bad-id"; id: Hex };
+  | { type: "bad-id"; id: Hex }
+  | { type: "contradicts-checkpoint"; author: Hex; checkpoint: Hex; head: Hex };
 
 export interface Store {
   readonly entries: ReadonlyMap<Hex, Entry>;
@@ -127,6 +128,27 @@ export function append(store: Store, identity: Identity, input: AppendInput): { 
   const entries = new Map(store.entries);
   entries.set(id, entry);
   return { store: { entries }, entry };
+}
+
+/** Reserved `kind` for checkpoint entries. Apps must not use this kind for their own data. */
+export const CHECKPOINT_KIND = "checkpoint";
+
+/**
+ * Appends a checkpoint: `identity` attests, at `hlc`, that it has seen
+ * `theirHead` as the current head of whichever author wrote it. A checkpoint
+ * is an ordinary signed entry (kind `"checkpoint"`, empty body) whose single
+ * `deps` entry carries the attested (author, head) pair, the same mechanism
+ * `append`'s `deps` already uses for causal parents. No new wire shape.
+ *
+ * `theirHead` must already be in the store and must not belong to `identity`
+ * (mirrors `append`'s existing deps validation; counter-signing your own
+ * head would prove nothing, R5 is specifically about the *other* party).
+ */
+export function checkpoint(store: Store, identity: Identity, theirHead: Hex, hlc: Hlc): { store: Store; entry: Entry } {
+  const head = store.entries.get(theirHead);
+  if (!head) throw new Error(`unknown head ${theirHead}`);
+  if (head.author === identity.id) throw new Error("checkpoint must reference another author's head");
+  return append(store, identity, { kind: CHECKPOINT_KIND, body: new Uint8Array(0), hlc, deps: { [head.author]: theirHead } });
 }
 
 const isUint = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
