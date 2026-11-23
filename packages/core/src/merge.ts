@@ -1,5 +1,5 @@
 import type { Hex } from "./crypto.js";
-import { verifyEntry, type Entry, type Evidence, type Store } from "./entry.js";
+import { verifyEntry, type Entry, type Evidence, type Store, type VerifyCache } from "./entry.js";
 import { evidenceKey } from "./store.js";
 
 export interface MergeResult {
@@ -23,8 +23,12 @@ export interface MergeResult {
  * smaller signature wins so that merge(a, b) equals merge(b, a).
  *
  * Pure: inputs are not modified. The output map is ordered by id.
+ *
+ * `cache`, if given, is forwarded to verifyEntry so repeated syncs of the
+ * same entries can skip redundant signature checks. Merge creates no cache
+ * of its own; omit the argument for a plain, state-free merge.
  */
-export function merge(a: Store, b: Store): MergeResult {
+export function merge(a: Store, b: Store, cache?: VerifyCache): MergeResult {
   const accepted = new Map<Hex, Entry>();
   const rejected = new Map<string, Evidence>();
   const reject = (ev: Evidence) => rejected.set(evidenceKey(ev), ev);
@@ -35,7 +39,7 @@ export function merge(a: Store, b: Store): MergeResult {
         reject({ type: "bad-id", id: key });
         continue;
       }
-      const problems = verifyEntry(e);
+      const problems = verifyEntry(e, cache);
       if (problems.length > 0) {
         problems.forEach(reject);
         continue;

@@ -6,21 +6,22 @@ import {
   storeOf, verifyEntry, verifyStore, verifySignature,
   type Entry, type Identity, type Store, type Value,
 } from "@ouija/core";
-import { arbOps, buildStore, idents, independentlyValid, mutations, shuffle, tamper } from "./helpers.js";
+import { arbOps, buildStore, idents, independentlyValid, mutations, shuffle, tamper, verifyCache } from "./helpers.js";
 
 const opts = { numRuns: runs(200) };
 
 describe("slice 4: verifyStore", () => {
   it("a store built only with append has no evidence", () => {
-    fc.assert(fc.property(arbOps, (ops) => { expect(verifyStore(buildStore(ops))).toEqual([]); }), opts);
+    fc.assert(fc.property(arbOps, (ops) => { expect(verifyStore(buildStore(ops), verifyCache())).toEqual([]); }), opts);
   });
 
   it("evidence does not depend on insertion order", () => {
     fc.assert(
       fc.property(arbOps, fc.nat(), fc.nat(), fc.constantFrom(...mutations), fc.nat(), (ops, seed, target, m, pos) => {
+        const cache = verifyCache();
         const bad = tamper(buildStore(ops), target, m, pos, false);
         const shuffled = storeOf(shuffle([...bad.entries.values()], seed));
-        expect(verifyStore(shuffled)).toEqual(verifyStore(bad));
+        expect(verifyStore(shuffled, cache)).toEqual(verifyStore(bad, cache));
       }),
       opts,
     );
@@ -29,7 +30,7 @@ describe("slice 4: verifyStore", () => {
   it("any single-field tamper, in place, is detected", () => {
     fc.assert(
       fc.property(arbOps, fc.nat(), fc.constantFrom(...mutations), fc.nat(), (ops, target, m, pos) => {
-        expect(verifyStore(tamper(buildStore(ops), target, m, pos, false)).length).toBeGreaterThan(0);
+        expect(verifyStore(tamper(buildStore(ops), target, m, pos, false), verifyCache()).length).toBeGreaterThan(0);
       }),
       opts,
     );
@@ -38,7 +39,7 @@ describe("slice 4: verifyStore", () => {
   it("any tamper with a recomputed id is detected (bad signature, or broken link on the successor)", () => {
     fc.assert(
       fc.property(arbOps, fc.nat(), fc.constantFrom(...mutations), fc.nat(), (ops, target, m, pos) => {
-        expect(verifyStore(tamper(buildStore(ops), target, m, pos, true)).length).toBeGreaterThan(0);
+        expect(verifyStore(tamper(buildStore(ops), target, m, pos, true), verifyCache()).length).toBeGreaterThan(0);
       }),
       opts,
     );
@@ -56,7 +57,7 @@ describe("slice 4: verifyStore", () => {
         const next = [...store.entries.values()].find((s) => s.prev === gone.id)!;
         const m = new Map(store.entries);
         m.delete(gone.id);
-        expect(verifyStore({ entries: m })).toContainEqual({ type: "broken-link", id: next.id });
+        expect(verifyStore({ entries: m }, verifyCache())).toContainEqual({ type: "broken-link", id: next.id });
       }),
       opts,
     );

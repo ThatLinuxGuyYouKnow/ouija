@@ -1,5 +1,5 @@
 import type { Hex } from "./crypto.js";
-import { verifyEntry, type Entry, type Evidence, type Store } from "./entry.js";
+import { verifyEntry, type Entry, type Evidence, type Store, type VerifyCache } from "./entry.js";
 
 /** Build a store from entries, keyed by each entry's id. */
 export function storeOf(entries: Iterable<Entry>): Store {
@@ -41,8 +41,13 @@ function linkBroken(store: Store, e: Entry): boolean {
  *
  * Limits: a store that lost only its newest entries still verifies. That is
  * caught by comparing against a head someone saw earlier, not by this function.
+ *
+ * `cache`, if given, lets repeated signature checks across calls (e.g. the
+ * same entries re-verified on every sync) skip redundant Ed25519 work. The
+ * cache is owned by the caller; verifyStore never creates or keeps one of
+ * its own, so results never depend on anything but the store passed in.
  */
-export function verifyStore(store: Store): Evidence[] {
+export function verifyStore(store: Store, cache?: VerifyCache): Evidence[] {
   const found = new Map<string, Evidence>();
   const add = (ev: Evidence) => found.set(evidenceKey(ev), ev);
   for (const [key, e] of store.entries) {
@@ -50,7 +55,7 @@ export function verifyStore(store: Store): Evidence[] {
       add({ type: "bad-id", id: key });
       continue;
     }
-    for (const ev of verifyEntry(e)) add(ev);
+    for (const ev of verifyEntry(e, cache)) add(ev);
     if (linkBroken(store, e)) add({ type: "broken-link", id: e.id });
   }
   return [...found.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);

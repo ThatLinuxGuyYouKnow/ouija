@@ -1,5 +1,30 @@
 import { encode, type Value } from "./encoding.js";
 import { HEX_ID, HEX_SIG, hashHex, hexToBytes, verifySignature, type Hex, type Identity } from "./crypto.js";
+import type { Memo } from "./memo.js";
+
+/**
+ * Optional cache for repeated signature checks, e.g. merge/verifyStore
+ * re-verifying entries already seen in a previous sync. Keyed only on
+ * (sig, author, message), so a hit is always correct, never a guess.
+ * Nothing in this package creates one implicitly; the core holds no cache
+ * of its own, so verification never depends on prior calls unless the
+ * caller explicitly opts in by passing the same Memo again.
+ */
+export type VerifyCache = Memo<boolean>;
+
+function cachedVerifySignature(sigHex: Hex, message: Uint8Array, authorHex: Hex, cache?: VerifyCache): boolean {
+  if (!cache) return verifySignature(sigHex, message, authorHex);
+  const key = `${sigHex}|${authorHex}|${bytesToHex(message)}`;
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  const ok = verifySignature(sigHex, message, authorHex);
+  cache.set(key, ok);
+  return ok;
+}
+
+function bytesToHex(b: Uint8Array): string {
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
 
 export interface Hlc {
   wall: number;
@@ -119,8 +144,11 @@ function wellFormed(e: Entry): boolean {
  * Checks everything verifiable from one entry alone: id matches content,
  * signature matches author, and prev/seq are locally consistent.
  * Cross-entry link checks belong to verifyStore. Never throws.
+ *
+ * `cache`, if given, is consulted and updated for the signature check only.
+ * Omit it for a plain, state-free verification.
  */
-export function verifyEntry(e: Entry): Evidence[] {
+export function verifyEntry(e: Entry, cache?: VerifyCache): Evidence[] {
   const out: Evidence[] = [];
   const id = typeof e?.id === "string" ? e.id : "";
   let ok: boolean;
@@ -131,7 +159,7 @@ export function verifyEntry(e: Entry): Evidence[] {
   }
   if (!ok) return [{ type: "bad-id", id }];
   if (computeId(e) !== e.id) out.push({ type: "bad-id", id: e.id });
-  if (!verifySignature(e.sig, hexToBytes(e.id), e.author)) out.push({ type: "bad-signature", id: e.id });
+  if (!cachedVerifySignature(e.sig, hexToBytes(e.id), e.author, cache)) out.push({ type: "bad-signature", id: e.id });
   if ((e.seq === 0) !== (e.prev === null)) out.push({ type: "broken-link", id: e.id });
   return out;
 }

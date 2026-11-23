@@ -4,7 +4,7 @@ import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex as rawHex } from "@noble/hashes/utils";
 import {
   append, authors, boundedMemo, bytesToHex, chainOf, storeOf, computeId, createIdentity, emptyStore, encode, hexToBytes,
-  type Entry, type Identity, type Store, type Value,
+  type Entry, type Identity, type Store, type Value, type VerifyCache,
 } from "@ouija/core";
 
 /**
@@ -159,4 +159,13 @@ export const arbTriple = fc
   });
 
 export const ids = (s: Store) => [...s.entries.keys()].sort();
+
+/**
+ * Fresh, caller-owned signature cache for one property-test run. verifyEntry,
+ * verifyStore and merge accept this as an explicit, optional argument; they
+ * never create or hold one themselves. Call this inside the property body
+ * (not at module scope) so each generated case starts with an empty cache
+ * and no test can be made to pass or fail by what an earlier case cached.
+ */
+export const verifyCache = (): VerifyCache => boundedMemo<boolean>(20000);
 

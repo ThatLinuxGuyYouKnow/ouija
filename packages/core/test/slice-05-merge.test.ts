@@ -6,7 +6,7 @@ import {
   verifyEntry, verifyStore,
   type Entry, type Store, type Value,
 } from "@ouija/core";
-import { arbMask, arbOps, arbTriple, buildStore, idents, ids, independentEntryValid, mutations, prefixes, subset, tamper } from "./helpers.js";
+import { arbMask, arbOps, arbTriple, buildStore, idents, ids, independentEntryValid, mutations, prefixes, subset, tamper, verifyCache } from "./helpers.js";
 
 const opts = { numRuns: runs(200) };
 
@@ -14,8 +14,9 @@ describe("slice 5: merge", () => {
   it("merge is commutative (store and rejected)", () => {
     fc.assert(
       fc.property(arbTriple, ([a, b]) => {
-        const ab = merge(a, b);
-        const ba = merge(b, a);
+        const cache = verifyCache();
+        const ab = merge(a, b, cache);
+        const ba = merge(b, a, cache);
         expect(ab.store.entries).toEqual(ba.store.entries);
         expect(ab.rejected).toEqual(ba.rejected);
       }),
@@ -26,8 +27,9 @@ describe("slice 5: merge", () => {
   it("merge is associative", () => {
     fc.assert(
       fc.property(arbTriple, ([a, b, c]) => {
-        const left = merge(merge(a, b).store, c).store;
-        const right = merge(a, merge(b, c).store).store;
+        const cache = verifyCache();
+        const left = merge(merge(a, b, cache).store, c, cache).store;
+        const right = merge(a, merge(b, c, cache).store, cache).store;
         expect(left.entries).toEqual(right.entries);
       }),
       opts,
@@ -37,11 +39,12 @@ describe("slice 5: merge", () => {
   it("merge is idempotent: merge(a, a) equals a, and re-merging an input changes nothing", () => {
     fc.assert(
       fc.property(arbTriple, ([a, b]) => {
-        expect(merge(a, a).store.entries).toEqual(a.entries);
-        const ab = merge(a, b).store;
-        expect(merge(ab, a).store.entries).toEqual(ab.entries);
-        expect(merge(ab, b).store.entries).toEqual(ab.entries);
-        expect(merge(ab, ab).store.entries).toEqual(ab.entries);
+        const cache = verifyCache();
+        expect(merge(a, a, cache).store.entries).toEqual(a.entries);
+        const ab = merge(a, b, cache).store;
+        expect(merge(ab, a, cache).store.entries).toEqual(ab.entries);
+        expect(merge(ab, b, cache).store.entries).toEqual(ab.entries);
+        expect(merge(ab, ab, cache).store.entries).toEqual(ab.entries);
       }),
       opts,
     );
@@ -50,8 +53,9 @@ describe("slice 5: merge", () => {
   it("the empty store is the identity", () => {
     fc.assert(
       fc.property(arbTriple, ([a]) => {
-        expect(merge(a, emptyStore()).store.entries).toEqual(a.entries);
-        expect(merge(emptyStore(), a).store.entries).toEqual(a.entries);
+        const cache = verifyCache();
+        expect(merge(a, emptyStore(), cache).store.entries).toEqual(a.entries);
+        expect(merge(emptyStore(), a, cache).store.entries).toEqual(a.entries);
       }),
       opts,
     );
@@ -60,7 +64,7 @@ describe("slice 5: merge", () => {
   it("result is exactly the union of entry ids, ordered by id", () => {
     fc.assert(
       fc.property(arbTriple, ([a, b]) => {
-        const { store, rejected } = merge(a, b);
+        const { store, rejected } = merge(a, b, verifyCache());
         expect([...store.entries.keys()]).toEqual([...new Set([...a.entries.keys(), ...b.entries.keys()])].sort());
         expect(rejected).toEqual([]);
       }),
@@ -73,7 +77,7 @@ describe("slice 5: merge", () => {
       fc.property(arbTriple, ([a, b]) => {
         const sa = [...a.entries.entries()];
         const sb = [...b.entries.entries()];
-        const out = merge(a, b).store;
+        const out = merge(a, b, verifyCache()).store;
         expect([...a.entries.entries()]).toEqual(sa);
         expect([...b.entries.entries()]).toEqual(sb);
         expect(out.entries).not.toBe(a.entries);
@@ -86,14 +90,15 @@ describe("slice 5: merge", () => {
   it("every tampered entry is rejected with evidence, never silently dropped or admitted", () => {
     fc.assert(
       fc.property(arbOps, fc.nat(), fc.constantFrom(...mutations), fc.nat(), fc.boolean(), (ops, t, m, pos, rehash) => {
+        const cache = verifyCache();
         const clean = buildStore(ops);
         const bad = tamper(clean, t, m, pos, rehash);
-        const { store, rejected } = merge(bad, emptyStore());
+        const { store, rejected } = merge(bad, emptyStore(), cache);
         expect(rejected.length).toBeGreaterThan(0);
         expect(store.entries.size).toBe(clean.entries.size - 1);
-        for (const e of store.entries.values()) expect(verifyEntry(e)).toEqual([]);
+        for (const e of store.entries.values()) expect(verifyEntry(e, cache)).toEqual([]);
         // same answer with the bad side on the right
-        expect(merge(emptyStore(), bad)).toEqual(merge(bad, emptyStore()));
+        expect(merge(emptyStore(), bad, cache)).toEqual(merge(bad, emptyStore(), cache));
       }),
       opts,
     );
@@ -102,13 +107,14 @@ describe("slice 5: merge", () => {
   it("a forged copy sharing a valid entry's id cannot displace it, in either order", () => {
     fc.assert(
       fc.property(arbOps, fc.nat(), fc.nat(), (ops, t, pos) => {
+        const cache = verifyCache();
         const good = buildStore(ops);
         const e = [...good.entries.values()][t % good.entries.size]!;
         const sig = hexToBytes(e.sig);
         sig[pos % sig.length]! ^= 1;
         const forged = storeOf([{ ...e, sig: bytesToHex(sig) }]);
         for (const [x, y] of [[good, forged], [forged, good]] as const) {
-          const { store, rejected } = merge(x, y);
+          const { store, rejected } = merge(x, y, cache);
           expect(store.entries.get(e.id)).toBe(e);
           expect(rejected).toContainEqual({ type: "bad-signature", id: e.id });
         }
