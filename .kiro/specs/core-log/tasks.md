@@ -10,4 +10,4 @@ Each task ships with `test/slice-NN-*.test.ts` that also re-tests slices 1..N-1 
 - [x] 7. Equivocation detection + P5 (R4)
 - [x] 8. Causal `order` + P4 (R6)
 - [x] 9. Checkpoints + `contradicts-checkpoint` (R5)
-- [ ] 10. Public API docs in packages/core/README.md
+- [x] 10. Public API docs in packages/core/README.md
