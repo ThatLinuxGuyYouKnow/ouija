@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { encode, decode, DecodeError, type Value } from "@seance/core";
+import { sha256 } from "@noble/hashes/sha256";
+import { bytesToHex as rawHex } from "@noble/hashes/utils";
+import { encode, decode, DecodeError, hashHex, type Value } from "@seance/core";
 
 const arbValue: fc.Arbitrary<Value> = fc.letrec<{ v: Value }>((tie) => ({
   v: fc.oneof(
@@ -17,7 +19,7 @@ const arbValue: fc.Arbitrary<Value> = fc.letrec<{ v: Value }>((tie) => ({
 
 const opts = { numRuns: 300 };
 
-describe("canonical encoding", () => {
+describe("slice 1: canonical encoding and hashing", () => {
   it("decode(encode(v)) equals v", () => {
     fc.assert(
       fc.property(arbValue, (v) => {
@@ -94,5 +96,27 @@ describe("canonical encoding", () => {
   it("handles keys like __proto__ as plain data", () => {
     const v = JSON.parse('{"__proto__": 1}') as Value;
     expect(decode(encode(v))).toEqual(v);
+  });
+
+  it("hashHex matches the SHA-256 test vector for 'abc' and equals raw noble on any input", () => {
+    expect(hashHex(new TextEncoder().encode("abc"))).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+    fc.assert(
+      fc.property(fc.uint8Array({ maxLength: 100 }), (b) => {
+        expect(hashHex(b)).toBe(rawHex(sha256(b)));
+      }),
+      opts,
+    );
+  });
+
+  it("equal values hash equal; different values hash different", () => {
+    fc.assert(
+      fc.property(arbValue, arbValue, (a, b) => {
+        const same = rawHex(encode(a)) === rawHex(encode(b));
+        expect(hashHex(encode(a)) === hashHex(encode(b))).toBe(same);
+      }),
+      opts,
+    );
   });
 });

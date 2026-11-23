@@ -1,4 +1,6 @@
 # Tasks: core-log
+Each task ships with `test/slice-NN-*.test.ts` that also re-tests slices 1..N-1 (see steering: slice-testing).
+
 - [x] 1. Canonical encoding + hashing (encode, decode, id) with round-trip property test
 - [x] 2. Identity + sign/verify wrappers over @noble/ed25519
 - [x] 3. `append` and `verifyEntry` (R1, R2)

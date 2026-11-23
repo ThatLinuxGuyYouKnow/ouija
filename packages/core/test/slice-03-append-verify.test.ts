@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { append, computeId, createIdentity, emptyStore, verifyEntry, hexToBytes, bytesToHex, type Entry, type Store, type Identity } from "@seance/core";
+import * as ed from "@noble/ed25519";
+import { sha256 } from "@noble/hashes/sha256";
+import { bytesToHex as rawHex } from "@noble/hashes/utils";
+import { append, computeId, signingBytes, encode, decode, hashHex, verifySignature, createIdentity, emptyStore, verifyEntry, hexToBytes, bytesToHex, type Value, type Entry, type Store, type Identity } from "@seance/core";
 
 const arbSeed = fc.uint8Array({ minLength: 32, maxLength: 32 });
 const arbHlc = fc.record({ wall: fc.maxSafeNat(), counter: fc.nat(1000) });
@@ -22,26 +25,7 @@ function build(id: Identity, inputs: Array<{ kind: string; body: Uint8Array; hlc
   return { store, entries };
 }
 
-describe("identity", () => {
-  it("is deterministic and sign/verify round-trips", () => {
-    fc.assert(
-      fc.property(arbSeed, fc.uint8Array({ maxLength: 50 }), (seed, msg) => {
-        const a = createIdentity(seed);
-        const b = createIdentity(seed);
-        expect(a.id).toBe(b.id);
-        expect(a.id).toMatch(/^[0-9a-f]{64}$/);
-        expect(a.sign(msg)).toBe(b.sign(msg));
-      }),
-      { numRuns: 50 },
-    );
-  });
-
-  it("rejects bad seed length", () => {
-    expect(() => createIdentity(new Uint8Array(31))).toThrow(RangeError);
-  });
-});
-
-describe("append", () => {
+describe("slice 3: append", () => {
   it("builds a linked chain with seq 0..n-1 and valid entries", () => {
     fc.assert(
       fc.property(arbSeed, fc.array(arbInput, { minLength: 1, maxLength: 8 }), (seed, inputs) => {
@@ -98,7 +82,7 @@ describe("append", () => {
   });
 });
 
-describe("verifyEntry", () => {
+describe("slice 3: verifyEntry", () => {
   const base = () => {
     const id = createIdentity(new Uint8Array(32).fill(9));
     const first = append(emptyStore(), id, { kind: "k", body: Uint8Array.of(1, 2, 3), hlc: { wall: 5, counter: 1 } });
@@ -159,5 +143,74 @@ describe("verifyEntry", () => {
     const e = base();
     const forged = { ...e, prev: null };
     expect(verifyEntry(forged).some((x) => x.type === "broken-link")).toBe(true);
+  });
+});
+
+describe("slice 3 on top of slices 1 and 2", () => {
+  const mk = (seed: Uint8Array, inputs: Array<{ kind: string; body: Uint8Array; hlc: { wall: number; counter: number } }>) =>
+    build(createIdentity(seed), inputs).entries;
+
+  it("id equals raw sha256 over hand-built canonical bytes, and sig verifies with raw noble", () => {
+    fc.assert(
+      fc.property(arbSeed, fc.array(arbInput, { minLength: 1, maxLength: 4 }), (seed, inputs) => {
+        for (const e of mk(seed, inputs)) {
+          const bytes = encode({
+            author: e.author,
+            seq: e.seq,
+            prev: e.prev,
+            deps: e.deps,
+            kind: e.kind,
+            body: e.body,
+            hlc: { wall: e.hlc.wall, counter: e.hlc.counter },
+          });
+          expect(e.id).toBe(rawHex(sha256(bytes)));
+          expect(ed.verify(hexToBytes(e.sig), hexToBytes(e.id), hexToBytes(e.author))).toBe(true);
+        }
+      }),
+      opts,
+    );
+  });
+
+  it("signingBytes decodes back to the entry's own fields (slice 1 decode)", () => {
+    fc.assert(
+      fc.property(arbSeed, arbInput, (seed, input) => {
+        const [e] = mk(seed, [input]);
+        const v = decode(signingBytes(e!)) as Record<string, unknown>;
+        expect(v.author).toBe(e!.author);
+        expect(v.seq).toBe(0);
+        expect(v.prev).toBeNull();
+        expect(v.kind).toBe(input.kind);
+        expect(v.body).toEqual(input.body);
+        expect(v.hlc).toEqual(input.hlc);
+        expect("id" in v || "sig" in v).toBe(false);
+      }),
+      opts,
+    );
+  });
+
+  it("entry survives an encode/decode round trip and still verifies", () => {
+    fc.assert(
+      fc.property(arbSeed, fc.array(arbInput, { minLength: 1, maxLength: 4 }), (seed, inputs) => {
+        for (const e of mk(seed, inputs)) {
+          const wire = decode(encode(e as unknown as Value)) as unknown as Entry;
+          expect(verifyEntry(wire)).toEqual([]);
+          expect(hashHex(signingBytes(wire))).toBe(e.id);
+        }
+      }),
+      opts,
+    );
+  });
+
+  it("an entry signed by one identity does not verify under another author field (slice 2)", () => {
+    fc.assert(
+      fc.property(arbSeed, arbSeed, arbInput, (s1, s2, input) => {
+        fc.pre(rawHex(s1) !== rawHex(s2));
+        const [e] = mk(s1, [input]);
+        const other = createIdentity(s2);
+        expect(verifySignature(e!.sig, hexToBytes(e!.id), other.id)).toBe(false);
+        expect(verifyEntry({ ...e!, author: other.id }).length).toBeGreaterThan(0);
+      }),
+      opts,
+    );
   });
 });
