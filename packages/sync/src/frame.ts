@@ -31,6 +31,22 @@ export function frame(blob: Uint8Array, maxPayload: number, msgId: string): Fram
 }
 
 /**
+ * Thrown by `Reassembler.add` when a frame's header is internally invalid, or
+ * when it disagrees with an earlier frame already accepted for the same
+ * `msgId`. A conflicting `total` for an in-flight `msgId` is never silently
+ * tolerated: accepting it could let a corrupt or malicious "total" frame
+ * make reassembly complete early on a wrong byte count (R3.3's "frames from
+ * different msgIds never mix" extends to "frames that disagree about the
+ * same msgId are never merged either").
+ */
+export class FrameError extends RangeError {
+  constructor(message: string) {
+    super(message);
+    this.name = "FrameError";
+  }
+}
+
+/**
  * Accepts frames for possibly many in-flight messages, in any order, tolerating duplicates
  * (by index, last write wins — duplicates of the same index are expected to carry the same
  * payload anyway) and never mixing frames from different `msgId`s. `add` returns the
@@ -40,12 +56,18 @@ export function frame(blob: Uint8Array, maxPayload: number, msgId: string): Fram
  */
 export class Reassembler {
   private readonly pending = new Map<string, Map<number, Uint8Array>>();
+  private readonly totals = new Map<string, number>();
 
   add(f: Frame): Uint8Array | null {
-    if (!Number.isInteger(f.total) || f.total < 1) throw new RangeError("Frame.total must be a positive integer");
+    if (!Number.isInteger(f.total) || f.total < 1) throw new FrameError("Frame.total must be a positive integer");
     if (!Number.isInteger(f.index) || f.index < 0 || f.index >= f.total) {
-      throw new RangeError("Frame.index must be in [0, total)");
+      throw new FrameError("Frame.index must be in [0, total)");
     }
+    const knownTotal = this.totals.get(f.msgId);
+    if (knownTotal !== undefined && knownTotal !== f.total) {
+      throw new FrameError(`frame for msgId ${JSON.stringify(f.msgId)} disagrees on total: had ${knownTotal}, got ${f.total}`);
+    }
+    this.totals.set(f.msgId, f.total);
     let parts = this.pending.get(f.msgId);
     if (!parts) {
       parts = new Map();
@@ -60,6 +82,7 @@ export class Reassembler {
       chunks.push(chunk);
     }
     this.pending.delete(f.msgId);
+    this.totals.delete(f.msgId);
     const length = chunks.reduce((n, c) => n + c.length, 0);
     const out = new Uint8Array(length);
     let offset = 0;
