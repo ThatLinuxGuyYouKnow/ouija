@@ -161,6 +161,21 @@ export const arbTriple = fc
 export const ids = (s: Store) => [...s.entries.keys()].sort();
 
 /**
+ * Builds a store containing two different, independently-signed entries at
+ * the same (author, seq): a genuine fork, the only way equivocation evidence
+ * can legitimately arise. `seq` entries of shared history come first so the
+ * fork can happen at any position, not only seq 0.
+ */
+export function forkAt(author: Identity, seq: number, bodyA: Uint8Array, bodyB: Uint8Array): Store {
+  let shared = emptyStore();
+  const hlc = { wall: 1, counter: 0 };
+  for (let i = 0; i < seq; i++) shared = append(shared, author, { kind: "k", body: Uint8Array.of(i), hlc }).store;
+  const a = append(shared, author, { kind: "k", body: bodyA, hlc: { wall: 2, counter: 0 } }).entry;
+  const b = append(shared, author, { kind: "k", body: bodyB, hlc: { wall: 2, counter: 1 } }).entry;
+  return storeOf([...shared.entries.values(), a, b]);
+}
+
+/**
  * Fresh, caller-owned signature cache for one property-test run. verifyEntry,
  * verifyStore and merge accept this as an explicit, optional argument; they
  * never create or hold one themselves. Call this inside the property body

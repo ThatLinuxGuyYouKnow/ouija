@@ -131,7 +131,7 @@ describe("slice 5: merge", () => {
     expect(r.rejected).toEqual([{ type: "bad-id", id: key }]);
   });
 
-  it("keeps both branches of a fork (equivocation evidence is added in a later slice)", () => {
+  it("keeps both branches of a fork (equivocation evidence comes from verifyStore, slice 7)", () => {
     const me = idents[0]!;
     const hlc = { wall: 1, counter: 0 };
     const x = append(emptyStore(), me, { kind: "k", body: Uint8Array.of(1), hlc });
