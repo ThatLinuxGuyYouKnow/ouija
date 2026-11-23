@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Keep core pure",
+  "description": "Flag Date.now, Math.random, fs or network use in the core package.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["packages/core/src/**/*.ts"] },
+  "then": { "type": "askAgent", "prompt": "Check the edited file for Date.now, Math.random, new Date(), fs, fetch or other I/O. Core must be pure; clock and randomness are injected. Fix any violation." }
+}

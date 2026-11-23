@@ -1,0 +1,11 @@
+# Tasks: core-log
+- [ ] 1. Canonical encoding + hashing (encode, decode, id) with round-trip property test
+- [ ] 2. Identity + sign/verify wrappers over @noble/ed25519
+- [ ] 3. `append` and `verifyEntry` (R1, R2)
+- [ ] 4. Store indexing, `verifyStore`, broken-link detection (R2)
+- [ ] 5. `merge` + properties P1, P3 (R3)
+- [ ] 6. Mutation property P2 (any byte flip detected)
+- [ ] 7. Equivocation detection + P5 (R4)
+- [ ] 8. Causal `order` + P4 (R6)
+- [ ] 9. Checkpoints + `contradicts-checkpoint` (R5)
+- [ ] 10. Public API docs in packages/core/README.md

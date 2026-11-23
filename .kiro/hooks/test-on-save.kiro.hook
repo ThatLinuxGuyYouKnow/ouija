@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Run tests on core change",
+  "description": "When core or sync source changes, run the test suite and report failures.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["packages/core/src/**/*.ts", "packages/sync/src/**/*.ts"] },
+  "then": { "type": "askAgent", "prompt": "Run `pnpm test` and `pnpm typecheck`. If a property test fails, show the shrunk counterexample and propose a fix; do not weaken the property." }
+}

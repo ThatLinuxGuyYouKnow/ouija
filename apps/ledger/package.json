@@ -1,0 +1,9 @@
+{
+  "name": "@seance/ledger",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": { "@seance/core": "workspace:*", "@seance/sync": "workspace:*", "@seance/transports": "workspace:*" }
+}
