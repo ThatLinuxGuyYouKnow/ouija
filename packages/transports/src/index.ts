@@ -4,6 +4,7 @@ export type { Frame } from "@ouija/sync";
 export * from "./token.js";
 export * from "./qr.js";
 export * from "./qr-dom.js";
+export * from "./lan.js";
 
 export interface Transport {
   send(frame: Frame): Promise<void>;
