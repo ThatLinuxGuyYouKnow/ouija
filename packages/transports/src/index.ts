@@ -3,6 +3,7 @@ import type { Frame } from "@ouija/sync";
 export type { Frame } from "@ouija/sync";
 export * from "./token.js";
 export * from "./qr.js";
+export * from "./qr-dom.js";
 
 export interface Transport {
   send(frame: Frame): Promise<void>;
