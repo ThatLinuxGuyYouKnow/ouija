@@ -8,5 +8,12 @@
   "scripts": {
     "test": "vitest run --root ../.. apps/ghost-waves/test"
   },
-  "dependencies": { "@ouija/core": "workspace:*", "@ouija/sync": "workspace:*", "@ouija/transports": "workspace:*" }
+  "dependencies": {
+    "@ouija/core": "workspace:*",
+    "@ouija/sync": "workspace:*",
+    "@ouija/transports": "workspace:*"
+  },
+  "devDependencies": {
+    "@noble/hashes": "^1.5.0"
+  }
 }

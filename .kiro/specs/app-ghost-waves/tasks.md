@@ -3,7 +3,7 @@ Each task ships with `test/slice-NN-*.test.ts` that also re-tests slices 1..N-1 
 
 - [x] 1. Package skeleton and integer PRNG. Property: same seed gives the same sequence; no non-integer outputs.
 - [x] 2. Input log: bitmask type, run-length encode/decode. Property: encode then decode is identity; tick totals preserved.
-- [ ] 3. Simulation `step` and `replay`: formation, shots, bombs, lives, scoring, state hash. Properties: replay is deterministic; states hold only integers; tick cap is enforced. Cross-check against a small naive reference in the test.
+- [x] 3. Simulation `step` and `replay`: formation, shots, bombs, lives, scoring, state hash. Properties: replay is deterministic; states hold only integers; tick cap is enforced. Cross-check against a small naive reference in the test.
 - [ ] 4. Entry kinds and seed derivation: `match` and `run` bodies via core's canonical encoding, `seedFor(match, round, prevRunIds)`. Cross-check seeds with raw `@noble/hashes`. Property: changing a counted run changes later seeds.
 - [ ] 5. `deriveMatch`: counted run vs `retry`, replay verification (`illegal-run`), scores, winner, open round, core evidence passthrough. Integration with real core: build matches with real keys, tamper with bodies, fork a `(author, seq)`. Property: result is independent of merge order.
 - [ ] 6. Token exchange: export/import of a match store using the real sync and token transport. Size test under 2 KB for a full wave. Property: any byte flip in a token is rejected or flagged. Two simulated devices play a full 3-round match over tokens.

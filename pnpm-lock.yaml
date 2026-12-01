@@ -32,6 +32,10 @@ importers:
       '@ouija/transports':
         specifier: workspace:*
         version: link:../../packages/transports
+    devDependencies:
+      '@noble/hashes':
+        specifier: ^1.5.0
+        version: 1.8.0
 
   apps/haunt-transport:
     dependencies:

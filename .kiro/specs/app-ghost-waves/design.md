@@ -15,9 +15,10 @@ test/
 - PRNG: `mulberry32`-style using `Math.imul` and `>>> 0` only. No floats, no `Math.random`.
 - Seed: 32-bit integer taken from the first 4 bytes of the SHA-256 seed derivation (see Seeds).
 - Input per tick: bitmask `LEFT=1 RIGHT=2 FIRE=4`. Stored as run-length pairs `[ticks, mask]`, so an idle or held key costs one pair.
-- Invader formation moves in integer steps, speeds up as invaders die, and drops bombs chosen by the PRNG. Player has 3 lives. Wave ends on all invaders dead, lives gone, invaders reaching the bottom, or tick cap.
+- Invader formation (8x4, cells 16x12, invaders 8x6) moves 2 units every `2 + floor(alive / 4)` ticks across the full grid width (so killing edge columns does not widen its range), drops 4 at each wall, and drops bombs chosen by the PRNG. Player has 3 lives. Wave ends on all invaders dead, lives gone, invaders reaching the bottom, or tick cap.
 - `step(state, mask) -> state` is pure. `replay(seed, inputs) -> { score, ticks, stateHash }` where `stateHash = sha256(canonical(final state))`, using core's canonical encoding (sorted keys, ints only).
-- Score is an integer: 10 per invader, plus a bonus of `remainingTicks / 10` (integer division) for clearing the wave, plus 50 per remaining life.
+- Phases are ints: 0 playing, 1 cleared, 2 dead, 3 invaded, 4 timeout. State holds only uints (so it encodes canonically); the shot is `[]` or `[x, y]`.
+- Score is an integer: 10 per invader. Clearing the wave adds `floor(remainingTicks / 10)` plus 50 per remaining life. Lives only score on a clear, so idling does not pay.
 
 ## Entry kinds (app-defined, `checkpoint` is reserved by core)
 - `match`: body `{ game: "ghost-waves/1", rounds: 3 }`. Authored by the host. Its entry id is the match id.
