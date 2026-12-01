@@ -1,0 +1,158 @@
+/* Haunt Transport — Halloween offline styling. No external fonts, no CDN. */
+:root {
+  --bg: #14091f;
+  --card: #211031;
+  --ink: #f5e9d4;
+  --dim: #b9a3d6;
+  --orange: #ff7b1c;
+  --pumpkin: #ffa63d;
+  --acid: #9dff3f;
+  --blood: #c1121f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 16px;
+  background: radial-gradient(circle at 50% -60px, #3b1358 0%, var(--bg) 55%) fixed, var(--bg);
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.5;
+}
+
+.masthead { display: flex; gap: 14px; align-items: center; }
+.masthead h1 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 1px;
+  color: var(--pumpkin);
+  text-shadow: 0 0 18px rgba(255, 123, 28, 0.55);
+}
+.tagline { margin: 4px 0 0; color: var(--dim); }
+.offline-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--acid);
+  border-radius: 999px;
+  color: var(--acid);
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+}
+
+.pumpkin svg { filter: drop-shadow(0 0 12px rgba(255, 123, 28, 0.8)); }
+
+.tabs { display: flex; gap: 8px; margin: 18px 0; }
+.tabs button {
+  flex: 1;
+  padding: 12px;
+  font-size: 1.05rem;
+  font-family: inherit;
+  background: #2c1544;
+  color: var(--dim);
+  border: 2px solid #4a2a6b;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.tabs button.active {
+  background: #3d1a5c;
+  color: var(--pumpkin);
+  border-color: var(--orange);
+  box-shadow: 0 0 16px rgba(255, 123, 28, 0.45);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid #4a2a6b;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.card h2 { margin: 0 0 8px; font-size: 1.15rem; color: var(--pumpkin); }
+.hint { color: var(--dim); font-size: 0.92rem; }
+.meta { color: var(--dim); }
+code { color: var(--acid); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+button, select, input[type="file"] { font-family: inherit; }
+button, select {
+  background: #2c1544;
+  color: var(--ink);
+  border: 1px solid var(--orange);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:hover:not(:disabled) { background: #452171; }
+
+/* The haunted stage: glow + flicker live on the WRAPPER, never on the QR modules. */
+.qr-stage {
+  display: inline-block;
+  padding: 14px;
+  border-radius: 18px;
+  background: #000;
+  border: 3px solid var(--orange);
+  box-shadow: 0 0 24px rgba(255, 123, 28, 0.65), inset 0 0 18px rgba(255, 123, 28, 0.25);
+  animation: torch 2.4s infinite ease-in-out;
+}
+@keyframes torch {
+  0%, 100% { box-shadow: 0 0 22px rgba(255, 123, 28, 0.6), inset 0 0 18px rgba(255, 123, 28, 0.25); }
+  30% { box-shadow: 0 0 30px rgba(255, 166, 61, 0.8), inset 0 0 22px rgba(255, 123, 28, 0.35); }
+  55% { box-shadow: 0 0 18px rgba(193, 18, 31, 0.55), inset 0 0 14px rgba(255, 123, 28, 0.2); }
+  75% { box-shadow: 0 0 26px rgba(157, 255, 63, 0.4), inset 0 0 20px rgba(255, 123, 28, 0.3); }
+}
+#send-canvas { display: block; width: min(72vw, 360px); height: auto; image-rendering: pixelated; }
+
+.spell {
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+  color: var(--acid);
+  text-shadow: 0 0 10px rgba(157, 255, 63, 0.6);
+}
+.meter { height: 10px; background: #160a24; border-radius: 999px; overflow: hidden; border: 1px solid #4a2a6b; }
+.meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blood), var(--orange), var(--pumpkin)); transition: width 0.2s; }
+
+.update-banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: #2c1544;
+  border: 1px solid var(--acid);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 0 16px rgba(157, 255, 63, 0.25);
+}
+.update-banner[hidden] { display: none; }
+
+textarea {
+  width: 100%;
+  background: #160a24;
+  color: var(--acid);
+  border: 1px solid #4a2a6b;
+  border-radius: 8px;
+  padding: 8px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.cam-row video {
+  width: 100%;
+  max-height: 320px;
+  background: #000;
+  border-radius: 12px;
+  border: 2px solid #4a2a6b;
+}
+
+#result-preview img, #result-preview video { max-width: 100%; border-radius: 12px; border: 2px solid var(--orange); }
+#result-preview audio { width: 100%; }
+#result-download { color: var(--acid); }
+
+.error { color: #ff8fa3; border: 1px solid var(--blood); border-radius: 8px; padding: 8px; }
+
+footer { color: var(--dim); font-size: 0.85rem; margin-top: 24px; }
+footer code { font-size: 0.8rem; }

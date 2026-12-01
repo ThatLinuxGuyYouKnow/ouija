@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Haunt Transport — offline multimedia via animated Halloween QR</title>
+  <meta name="description" content="Send images, audio and video device-to-device over looping animated QR. Fully offline. Built on the Ouija skeleton, which is never modified." />
+  <meta name="theme-color" content="#14091f" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="pumpkin" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="52" height="52">
+        <path d="M32 8c-2 0-3 2-3 4 0 0-14-3-20 8C4 29 8 49 20 54c4 2 8 1 12 1s8 1 12-1c12-5 16-25 11-34-6-11-20-8-20-8 0-2-1-4-3-4z" fill="#ff7b1c"/>
+        <rect x="29" y="2" width="6" height="8" rx="2" fill="#3d7a34"/>
+        <path d="M22 30l4-6 4 6zM28 38l4-6 4 6zM20 44l5-3 3 4 3-4 5 3-3 8H23z" fill="#1a0b2e"/>
+        <circle cx="22" cy="26" r="2.4" fill="#ffd23f"/>
+        <circle cx="42" cy="26" r="2.4" fill="#ffd23f"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Haunt Transport</h1>
+      <p class="tagline">Multimedia, smuggled by ghosts. Send files to another device over
+        <strong>looping animated QR</strong> — no Wi-Fi, no Bluetooth, no server.
+        <span class="offline-badge">100% OFFLINE</span></p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Transport mode">
+    <button id="tab-send" class="active" role="tab" aria-selected="true">Send a haunting</button>
+    <button id="tab-receive" role="tab" aria-selected="false">Receive a haunting</button>
+  </nav>
+
+  <div id="update-banner" class="update-banner" hidden>
+    <span>A fresher haunting is ready — no reinstall needed.</span>
+    <button id="update-reload" type="button">Reload to update</button>
+  </div>
+
+  <!-- ============ SEND ============ -->
+  <section id="view-send" aria-label="Send mode">
+    <div class="card">
+      <h2>1 · Pick a file to haunt</h2>
+      <p class="hint">Images, audio, video — anything up to ~200&nbsp;KB flies best.
+        Bigger files mean longer loops (this is a candle-lit channel, not fiber).</p>
+      <input id="file-input" type="file" accept="image/*,audio/*,video/*,.gif,.webp,.png,.jpg,.jpeg,.mp3,.wav,.ogg,.mp4,.webm" />
+      <p id="send-meta" class="meta">No file loaded.</p>
+      <div class="controls">
+        <label>QR chunk
+          <select id="chunk-size" aria-label="QR chunk size"></select>
+        </label>
+        <label>Haunt speed
+          <select id="speed" aria-label="Animation speed">
+            <option value="500">Slow séance (2 fps)</option>
+            <option value="250" selected>Haunted loop (4 fps)</option>
+            <option value="125">Poltergeist (8 fps)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Point the other device at this spell</h2>
+      <div class="qr-stage">
+        <canvas id="send-canvas" width="360" height="360" aria-label="Animated haunted QR code"></canvas>
+      </div>
+      <p id="send-spell" class="spell" aria-live="polite">SPELL — / —</p>
+      <div class="meter"><div id="send-progress" class="meter-fill"></div></div>
+      <div class="controls">
+        <button id="send-prev" type="button">◀ Prev spell</button>
+        <button id="send-play" type="button">Pause haunting</button>
+        <button id="send-next" type="button">Next spell ▶</button>
+      </div>
+      <p id="send-error" class="error" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>3 · No camera? Copy the spell-scroll instead</h2>
+      <p class="hint">Same transfer, written out line-by-line for paste mode on the
+        receiving side. Still zero network — sneakernet counts as offline.</p>
+      <textarea id="send-payloads" rows="6" readonly placeholder="Payload lines appear here once a file is loaded…"></textarea>
+    </div>
+  </section>
+
+  <!-- ============ RECEIVE ============ -->
+  <section id="view-receive" aria-label="Receive mode" hidden>
+    <div class="card">
+      <h2>1 · Open the spirit eye (camera)</h2>
+      <p class="hint">Needs <code>localhost</code> or <code>https</code> for camera access —
+        still fully offline, the browser just demands a secure context.
+        Serving this folder with <code>python3 -m http.server</code> is enough.</p>
+      <div class="controls">
+        <button id="cam-start" type="button">Open spirit eye</button>
+        <button id="cam-stop" type="button" disabled>Close eye</button>
+      </div>
+      <p id="cam-status" class="meta" aria-live="polite">Eye closed.</p>
+      <div class="cam-row">
+        <video id="cam-video" muted playsinline aria-label="Camera preview"></video>
+        <canvas id="cam-scratch" hidden></canvas>
+      </div>
+      <p id="recv-spell" class="spell" aria-live="polite">CAUGHT 0 SPELLS</p>
+      <div class="meter"><div id="recv-progress" class="meter-fill"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · …or paste a spell-scroll</h2>
+      <p class="hint">Paste the <code>OUIJA-QR…</code> lines from the sender, in any order —
+        duplicates welcome. The skeleton's reassembler tolerates it all.</p>
+      <textarea id="paste-box" rows="6" placeholder="OUIJA-QR.…&#10;OUIJA-QR.…"></textarea>
+      <div class="controls">
+        <button id="paste-add" type="button">Feed the spirits</button>
+        <button id="paste-clear" type="button">Banish &amp; reset</button>
+      </div>
+      <p id="recv-error" class="error" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>3 · The captured spirit</h2>
+      <p id="result-name" class="meta">Nothing caught yet.</p>
+      <p id="result-meta" class="meta"></p>
+      <div id="result-preview"></div>
+      <p><a id="result-download" href="#" hidden>Download the captured file</a></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built <em>on top of</em> the Ouija skeleton (<code>frame</code> /
+      <code>Reassembler</code> / <code>framesToQrPayloads</code> /
+      <code>qrPayloadToFrame</code> / <code>drawQrMatrix</code>) — the skeleton
+      itself is byte-for-byte untouched. Every byte below travels by light alone.</p>
+  </footer>
+
+  <script src="./vendor/qrcode.js"></script>
+  <script src="./vendor/jsQR.js"></script>
+  <script src="./build/haunt-bundle.52af91ac.js"></script>
+</body>
+</html>
