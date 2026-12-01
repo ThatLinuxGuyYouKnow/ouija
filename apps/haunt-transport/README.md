@@ -66,6 +66,23 @@ or manifest/icons ever drift out of sync.
    the skeleton's `qrPayloadToFrame()` + `Reassembler` (via `HauntReceiver`),
    and unpacks the envelope. Noise returns `null` and waits for the next loop;
    conflicting totals surface as errors — exactly the skeleton's contract.
+   Frames need **no order** — the reassembler completes when the set is full.
+
+## Calibration (the starting spell) & catchability
+
+Flaky catching is almost never order — it's sampling. The receiver polls at
+100 ms against a 250–500 ms sender flip (polling at the flip period aliases
+onto blended mid-flip frames), decodes a centre-cropped frame downscaled to
+640 px (full-res jsQR collapses the sample rate), and uses
+`inversionAttempts: attemptBoth`. Defaults are chunk 320 / 2 fps.
+
+Before a transfer, calibrate: the sender holds the static **starting spell**
+(`HAUNT-CALIBRATION-1` — short text, low-density QR, big modules) while the
+receiver's `CalibrationTracker` (`src/calibration.ts`) judges jsQR's corner
+locations live — too far / too close / off-centre / hold steady — and only
+declares LOCKED after 5 consecutive well-framed decodes. The calibration
+payload is not a haunt frame, so `HauntReceiver` swallows it harmlessly if
+it is ever scanned mid-transfer.
 
 ## Skeleton reuse (no skeleton file modified)
 

@@ -17,7 +17,14 @@ import {
 } from "../src/haunt.js";
 import { encodeQrMatrix } from "../src/qr-matrix.js";
 import { paintHauntQr, HAUNT_QUIET_MODULES, startHauntSend } from "../src/send.js";
-import { scanPixels } from "../src/receive.js";
+import { computeFrameCrop, scanCalibrationPixels, scanPixels } from "../src/receive.js";
+import {
+  CALIBRATION_HITS_NEEDED,
+  CALIBRATION_PAYLOAD,
+  CalibrationTracker,
+  judgeCalibrationHit,
+  type QrCorners,
+} from "../src/calibration.js";
 
 function shuffled<T>(arr: T[], seed: number): T[] {
   let s = seed;
@@ -207,6 +214,79 @@ describe("scanPixels seam", () => {
     const rx = new HauntReceiver();
     expect(scanPixels(new Uint8ClampedArray(4), 1, 1, rx, () => null)).toBeNull();
     expect(rx.progress()).toBeNull();
+  });
+});
+
+describe("calibration (starting spell)", () => {
+  const corners = (cx: number, cy: number, half: number): QrCorners => ({
+    topLeftCorner: { x: cx - half, y: cy - half },
+    topRightCorner: { x: cx + half, y: cy - half },
+    bottomRightCorner: { x: cx + half, y: cy + half },
+    bottomLeftCorner: { x: cx - half, y: cy + half },
+  });
+
+  it("judges distance and centring from the decoded corners", () => {
+    expect(judgeCalibrationHit(corners(320, 320, 60), 640, 640).guidance).toBe("TOO_FAR");
+    expect(judgeCalibrationHit(corners(320, 320, 310), 640, 640).guidance).toBe("TOO_CLOSE");
+    expect(judgeCalibrationHit(corners(120, 320, 160), 640, 640).guidance).toBe("OFF_CENTER");
+    expect(judgeCalibrationHit(corners(320, 320, 160), 640, 640).guidance).toBe("HOLD_STEADY");
+  });
+
+  it("locks only after consecutive well-framed calibration hits; a miss resets", () => {
+    const t = new CalibrationTracker();
+    const good = corners(320, 320, 160);
+    for (let i = 0; i < CALIBRATION_HITS_NEEDED - 1; i++) {
+      expect(t.observe(CALIBRATION_PAYLOAD, good, 640, 640).locked).toBe(false);
+    }
+    expect(t.observe(null, undefined, 640, 640).streak).toBe(0); // miss breaks the streak
+    let s = t.state();
+    for (let i = 0; i < CALIBRATION_HITS_NEEDED; i++) s = t.observe(CALIBRATION_PAYLOAD, good, 640, 640);
+    expect(s.locked).toBe(true);
+    expect(s.guidance).toBe("LOCKED");
+    expect(s.hits).toBeGreaterThan(0);
+  });
+
+  it("bad geometry never locks, and transfer spells do not forge calibration", () => {
+    const t = new CalibrationTracker();
+    for (let i = 0; i < 10; i++) {
+      expect(t.observe(CALIBRATION_PAYLOAD, corners(320, 320, 40), 640, 640).locked).toBe(false);
+    }
+    for (let i = 0; i < 10; i++) {
+      expect(t.observe("OUIJA-QR.whatever", corners(320, 320, 160), 640, 640).locked).toBe(false);
+    }
+  });
+
+  it("calibration payload is swallowed by HauntReceiver (cannot start/corrupt a transfer)", () => {
+    const rx = new HauntReceiver();
+    expect(rx.addPayload(CALIBRATION_PAYLOAD)).toBeNull();
+    expect(rx.progress()).toBeNull();
+  });
+
+  it("scanCalibrationPixels feeds hits and misses to the tracker", () => {
+    const t = new CalibrationTracker();
+    const fake = new Uint8ClampedArray(4);
+    const good = corners(320, 320, 160);
+    let calls = 0;
+    const decode = () => (++calls <= 2 ? null : { data: CALIBRATION_PAYLOAD, location: good });
+    let s = scanCalibrationPixels(fake, 640, 640, t, decode);
+    expect(s.guidance).toBe("NO_CODE");
+    s = scanCalibrationPixels(fake, 640, 640, t, decode);
+    s = scanCalibrationPixels(fake, 640, 640, t, decode);
+    expect(s.streak).toBe(1);
+    expect(s.attempts).toBe(3);
+  });
+});
+
+describe("receive frame crop (downscale for jsQR)", () => {
+  it("centre-crops to a square and caps the longest edge at 640", () => {
+    const c = computeFrameCrop(1920, 1080);
+    expect(c).toEqual({ sx: 420, sy: 0, sw: 1080, sh: 1080, outW: 640, outH: 640 });
+  });
+
+  it("never upscales a small frame", () => {
+    const c = computeFrameCrop(320, 240);
+    expect(c.outW).toBe(240);
+    expect(c.sw).toBe(240);
   });
 });
 

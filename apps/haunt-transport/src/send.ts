@@ -17,6 +17,18 @@
  */
 import type { QrCanvas } from "@ouija/transports";
 import { encodeQrMatrix } from "./qr-matrix.js";
+import { CALIBRATION_PAYLOAD } from "./calibration.js";
+
+export { CALIBRATION_PAYLOAD };
+
+/**
+ * Paints the static calibration spell ("starting spell"): one unchanging,
+ * low-density QR the receiver trains its camera on before the loop starts.
+ * Hold this on screen while the receiver reports LOCKED.
+ */
+export function paintCalibrationQr(canvas: QrCanvas): void {
+  paintHauntQr(canvas, encodeQrMatrix(CALIBRATION_PAYLOAD));
+}
 
 /** White margin around the QR, in modules (QR spec minimum). */
 export const HAUNT_QUIET_MODULES = 4;

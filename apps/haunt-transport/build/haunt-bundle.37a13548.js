@@ -304,7 +304,105 @@
     return matrix;
   }
 
+  // src/calibration.ts
+  var CALIBRATION_PAYLOAD = "HAUNT-CALIBRATION-1";
+  var CALIBRATION_HITS_NEEDED = 5;
+  var TOO_FAR_BELOW = 0.35;
+  var TOO_CLOSE_ABOVE = 0.92;
+  var OFF_CENTER_ABOVE = 0.16;
+  function judgeCalibrationHit(corners, frameWidth, frameHeight) {
+    if (!corners || frameWidth <= 0 || frameHeight <= 0) {
+      return { guidance: "HOLD_STEADY", fillRatio: 0, centerOffset: 0 };
+    }
+    const xs = [corners.topLeftCorner.x, corners.topRightCorner.x, corners.bottomRightCorner.x, corners.bottomLeftCorner.x];
+    const ys = [corners.topLeftCorner.y, corners.topRightCorner.y, corners.bottomRightCorner.y, corners.bottomLeftCorner.y];
+    const w = Math.max(...xs) - Math.min(...xs);
+    const fillRatio = w / frameWidth;
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const centerOffset = Math.hypot(cx - frameWidth / 2, cy - frameHeight / 2) / frameWidth;
+    if (fillRatio < TOO_FAR_BELOW) return { guidance: "TOO_FAR", fillRatio, centerOffset };
+    if (fillRatio > TOO_CLOSE_ABOVE) return { guidance: "TOO_CLOSE", fillRatio, centerOffset };
+    if (centerOffset > OFF_CENTER_ABOVE) return { guidance: "OFF_CENTER", fillRatio, centerOffset };
+    return { guidance: "HOLD_STEADY", fillRatio, centerOffset };
+  }
+  var CALIBRATION_MESSAGES = {
+    NO_CODE: "No spell seen \u2014 aim at the sender's calibration spell, raise screen brightness, avoid glare.",
+    TOO_FAR: "Spell too small \u2014 move the camera closer, or make the sender's spell bigger.",
+    TOO_CLOSE: "Spell overflows the eye \u2014 back up a little.",
+    OFF_CENTER: "Centre the spell inside the target box.",
+    HOLD_STEADY: "Good \u2014 hold steady\u2026 training the spirit eye.",
+    LOCKED: "LOCKED \u2014 camera trained. Now start the haunting loop on the sender, then tap Start catching."
+  };
+  var CalibrationTracker = class {
+    streak = 0;
+    attempts = 0;
+    hits = 0;
+    last = {
+      guidance: "NO_CODE",
+      streak: 0,
+      hitsNeeded: CALIBRATION_HITS_NEEDED,
+      locked: false,
+      fillRatio: 0,
+      centerOffset: 0,
+      attempts: 0,
+      hits: 0
+    };
+    observe(data, corners, frameWidth, frameHeight) {
+      this.attempts++;
+      if (data === null) {
+        this.streak = 0;
+        this.last = { ...this.last, guidance: "NO_CODE", streak: 0, locked: false, attempts: this.attempts, hits: this.hits };
+        return this.last;
+      }
+      this.hits++;
+      if (data !== CALIBRATION_PAYLOAD) {
+        this.last = { ...this.last, attempts: this.attempts, hits: this.hits };
+        return this.last;
+      }
+      const judged = judgeCalibrationHit(corners, frameWidth, frameHeight);
+      if (judged.guidance === "HOLD_STEADY") {
+        this.streak++;
+      } else {
+        this.streak = 0;
+      }
+      const locked = this.streak >= CALIBRATION_HITS_NEEDED;
+      this.last = {
+        guidance: locked ? "LOCKED" : judged.guidance,
+        streak: this.streak,
+        hitsNeeded: CALIBRATION_HITS_NEEDED,
+        locked,
+        fillRatio: judged.fillRatio,
+        centerOffset: judged.centerOffset,
+        attempts: this.attempts,
+        hits: this.hits
+      };
+      return this.last;
+    }
+    state() {
+      return this.last;
+    }
+    reset() {
+      this.streak = 0;
+      this.attempts = 0;
+      this.hits = 0;
+      this.last = {
+        guidance: "NO_CODE",
+        streak: 0,
+        hitsNeeded: CALIBRATION_HITS_NEEDED,
+        locked: false,
+        fillRatio: 0,
+        centerOffset: 0,
+        attempts: 0,
+        hits: 0
+      };
+    }
+  };
+
   // src/send.ts
+  function paintCalibrationQr(canvas) {
+    paintHauntQr(canvas, encodeQrMatrix(CALIBRATION_PAYLOAD));
+  }
   var HAUNT_QUIET_MODULES = 4;
   function paintHauntQr(canvas, matrix) {
     const ctx = canvas.getContext("2d");
@@ -369,55 +467,94 @@
     const g = globalThis;
     return typeof g.jsQR === "function" ? g.jsQR : null;
   }
+  var DECODE_OPTIONS = { inversionAttempts: "attemptBoth" };
+  var SCAN_MAX_DIM = 640;
+  function computeFrameCrop(width, height, maxDim = SCAN_MAX_DIM) {
+    const side = Math.min(width, height);
+    const sx = Math.floor((width - side) / 2);
+    const sy = Math.floor((height - side) / 2);
+    const scale = side > maxDim ? maxDim / side : 1;
+    const out = Math.max(1, Math.round(side * scale));
+    return { sx, sy, sw: side, sh: side, outW: out, outH: out };
+  }
   function scanPixels(pixels, width, height, receiver, decode2) {
     const fn = decode2 ?? globalJsQr();
     if (!fn) throw new Error("haunt receive: jsQR library not loaded (vendor/jsQR.js must load before the bundle)");
     let hit;
     try {
-      hit = fn(pixels, width, height);
+      hit = fn(pixels, width, height, DECODE_OPTIONS);
     } catch {
       return null;
     }
     if (!hit) return null;
     return receiver.addPayload(hit.data);
   }
-  async function startHauntCamera(video, scratch, events, options) {
-    const pollMs = options?.pollMs ?? 250;
-    const facingMode = options?.facingMode ?? "environment";
+  function scanCalibrationPixels(pixels, width, height, tracker, decode2) {
+    const fn = decode2 ?? globalJsQr();
+    if (!fn) throw new Error("haunt receive: jsQR library not loaded (vendor/jsQR.js must load before the bundle)");
+    let hit = null;
+    try {
+      hit = fn(pixels, width, height, DECODE_OPTIONS);
+    } catch {
+      hit = null;
+    }
+    return tracker.observe(hit?.data ?? null, hit?.location, width, height);
+  }
+  async function openCameraSession(video, scratch, facingMode) {
     if (!("mediaDevices" in navigator) || !navigator.mediaDevices?.getUserMedia) {
       throw new Error("camera unavailable: this browser/context exposes no getUserMedia (try localhost, or paste mode below)");
     }
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
     video.setAttribute("playsinline", "true");
     video.srcObject = stream;
     await video.play();
-    const receiver = new HauntReceiver();
     const ctx = scratch.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
       stream.getTracks().forEach((t) => t.stop());
       throw new Error("haunt receive: 2d canvas context unavailable");
     }
+    return {
+      stream,
+      ctx,
+      grab() {
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        if (w <= 0 || h <= 0) return null;
+        const crop = computeFrameCrop(w, h);
+        if (scratch.width !== crop.outW || scratch.height !== crop.outH) {
+          scratch.width = crop.outW;
+          scratch.height = crop.outH;
+        }
+        ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
+        const img = ctx.getImageData(0, 0, crop.outW, crop.outH);
+        return { data: img.data, width: crop.outW, height: crop.outH };
+      },
+      stop() {
+        stream.getTracks().forEach((t) => t.stop());
+        video.srcObject = null;
+      }
+    };
+  }
+  async function startHauntCamera(video, scratch, events, options) {
+    const pollMs = options?.pollMs ?? 100;
+    const session = await openCameraSession(video, scratch, options?.facingMode ?? "environment");
+    const receiver = options?.receiver ?? new HauntReceiver();
     let stopped = false;
     const poll = () => {
       if (stopped) return;
       try {
-        const w = video.videoWidth;
-        const h = video.videoHeight;
-        if (w > 0 && h > 0) {
-          if (scratch.width !== w || scratch.height !== h) {
-            scratch.width = w;
-            scratch.height = h;
-          }
-          ctx.drawImage(video, 0, 0, w, h);
-          const img = ctx.getImageData(0, 0, w, h);
-          const file = scanPixels(img.data, w, h, receiver);
-          if (file) {
-            events.onFile(file);
-            receiver.reset();
-          } else {
-            const p = receiver.progress();
-            if (p) events.onProgress?.(p.received, p.total);
-          }
+        const frame2 = session.grab();
+        if (!frame2) return;
+        const file = scanPixels(frame2.data, frame2.width, frame2.height, receiver);
+        if (file) {
+          events.onFile(file);
+          receiver.reset();
+        } else {
+          const p = receiver.progress();
+          if (p) events.onProgress?.(p.received, p.total);
         }
       } catch (e) {
         events.onError?.(e);
@@ -428,8 +565,32 @@
       stop: () => {
         stopped = true;
         clearInterval(timer);
-        stream.getTracks().forEach((t) => t.stop());
-        video.srcObject = null;
+        session.stop();
+      }
+    };
+  }
+  async function startHauntCalibration(video, scratch, events, options) {
+    const pollMs = options?.pollMs ?? 100;
+    const session = await openCameraSession(video, scratch, options?.facingMode ?? "environment");
+    const tracker = new CalibrationTracker();
+    let stopped = false;
+    const poll = () => {
+      if (stopped) return;
+      try {
+        const frame2 = session.grab();
+        if (!frame2) return;
+        events.onState(scanCalibrationPixels(frame2.data, frame2.width, frame2.height, tracker));
+      } catch (e) {
+        events.onError?.(e);
+      }
+    };
+    const timer = setInterval(poll, pollMs);
+    events.onState(tracker.state());
+    return {
+      stop: () => {
+        stopped = true;
+        clearInterval(timer);
+        session.stop();
       }
     };
   }
@@ -530,8 +691,8 @@
     for (const n of CHUNK_OPTIONS) {
       const o = document.createElement("option");
       o.value = String(n);
-      o.textContent = n === 320 ? "320 (reliable)" : n === 512 ? "512 (balanced)" : "768 (dense)";
-      if (n === 512) o.selected = true;
+      o.textContent = n === 320 ? "320 (reliable \u2014 start here)" : n === 512 ? "512 (balanced)" : "768 (dense, hard to catch)";
+      if (n === 320) o.selected = true;
       chunkSel.appendChild(o);
     }
     let handle = null;
@@ -591,6 +752,27 @@
     });
     btnPrev.addEventListener("click", () => handle?.stepPrev());
     btnNext.addEventListener("click", () => handle?.stepNext());
+    el("send-calib").addEventListener("click", () => {
+      hideError(errBox);
+      handle?.stop();
+      handle = null;
+      try {
+        paintCalibrationQr(asQrCanvas(canvas));
+        spell.textContent = "CALIBRATION SPELL \u2014 hold still until the receiver says LOCKED";
+        bar.style.width = "100%";
+        meta.textContent = "Calibration spell held. Receiver: run Calibrate until LOCKED, then start the loop here.";
+      } catch (e) {
+        showError(errBox, e);
+      }
+    });
+    el("send-start-loop").addEventListener("click", () => {
+      if (payloads.length === 0) {
+        showError(errBox, new Error("Pick a file first, then start the haunting loop."));
+        return;
+      }
+      hideError(errBox);
+      startLoop();
+    });
   }
   function renderPreview(box, file) {
     box.innerHTML = "";
@@ -661,24 +843,74 @@
       onProgress: paintProgress,
       onError: (e) => showError(errBox, e)
     };
+    const calibGuide = el("calib-guide");
+    const calibBar = el("calib-progress");
+    const calibStats = el("calib-stats");
+    const btnCalib = el("calib-start");
+    const btnCatch = el("calib-catch");
+    let calib = null;
+    let calibrated = false;
+    const paintCalibration = (s) => {
+      calibGuide.textContent = CALIBRATION_MESSAGES[s.guidance];
+      calibGuide.classList.toggle("locked", s.locked);
+      calibBar.style.width = `${s.streak / s.hitsNeeded * 100}%`;
+      calibStats.textContent = `Training ${Math.min(s.streak, s.hitsNeeded)} / ${s.hitsNeeded} \xB7 decoded ${s.hits}/${s.attempts} polls` + (s.fillRatio > 0 ? ` \xB7 spell fills ${Math.round(s.fillRatio * 100)}% of frame width` : "");
+      if (s.locked && !calibrated) {
+        calibrated = true;
+        btnCatch.disabled = false;
+      }
+    };
+    const stopAllCameras = () => {
+      calib?.stop();
+      calib = null;
+      cam?.stop();
+      cam = null;
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      btnCalib.disabled = false;
+    };
+    btnCalib.addEventListener("click", () => {
+      hideError(errBox);
+      stopAllCameras();
+      calibrated = false;
+      btnCatch.disabled = true;
+      calibGuide.textContent = "Opening the spirit eye for calibration\u2026";
+      startHauntCalibration(video, scratch, {
+        onState: paintCalibration,
+        onError: (e) => showError(errBox, e)
+      }).then((h) => {
+        calib = h;
+        btnCalib.disabled = true;
+        btnStart.disabled = true;
+        btnStop.disabled = false;
+        status.textContent = "Calibrating \u2014 sender must hold the CALIBRATION SPELL (Send tab \u2192 Show calibration spell).";
+      }).catch((e) => {
+        showError(errBox, e);
+        status.textContent = "Camera failed \u2014 paste mode below still works fully offline.";
+      });
+    });
+    btnCatch.addEventListener("click", () => {
+      stopAllCameras();
+      btnStart.click();
+    });
     btnStart.addEventListener("click", () => {
       hideError(errBox);
+      calib?.stop();
+      calib = null;
+      btnCalib.disabled = false;
       status.textContent = "Opening the spirit eye\u2026";
-      startHauntCamera(video, scratch, events).then((h) => {
+      startHauntCamera(video, scratch, { ...events, onProgress: paintProgress }, { receiver }).then((h) => {
         cam = h;
         btnStart.disabled = true;
         btnStop.disabled = false;
-        status.textContent = "Watching for haunted QR\u2026 point the camera at the sender.";
+        status.textContent = calibrated ? "Eye trained \u2014 catching spells. Any order works; duplicates are fine, the loop repeats." : "Watching for haunted QR\u2026 (tip: calibrate first for far fewer misses)";
       }).catch((e) => {
         showError(errBox, e);
         status.textContent = "Camera failed \u2014 paste mode below still works fully offline.";
       });
     });
     btnStop.addEventListener("click", () => {
-      cam?.stop();
-      cam = null;
-      btnStart.disabled = false;
-      btnStop.disabled = true;
+      stopAllCameras();
       status.textContent = "Eye closed.";
     });
     el("paste-add").addEventListener("click", () => {

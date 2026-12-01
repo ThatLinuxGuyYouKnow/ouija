@@ -4,9 +4,10 @@
  * through the animated QR on the send canvas.
  */
 import { countHauntFrames, encodeHauntFile, HauntReceiver, type HauntFile } from "./haunt.js";
-import { startHauntSend, type HauntSendHandle } from "./send.js";
+import { paintCalibrationQr, startHauntSend, type HauntSendHandle } from "./send.js";
 import type { QrCanvas } from "@ouija/transports";
-import { addPastedPayloads, startHauntCamera, type HauntCameraHandle } from "./receive.js";
+import { addPastedPayloads, startHauntCamera, startHauntCalibration, type HauntCameraHandle } from "./receive.js";
+import { CALIBRATION_MESSAGES, type CalibrationState } from "./calibration.js";
 
 const CHUNK_OPTIONS = [320, 512, 768];
 
@@ -95,8 +96,8 @@ function initSend(): void {
   for (const n of CHUNK_OPTIONS) {
     const o = document.createElement("option");
     o.value = String(n);
-    o.textContent = n === 320 ? "320 (reliable)" : n === 512 ? "512 (balanced)" : "768 (dense)";
-    if (n === 512) o.selected = true;
+    o.textContent = n === 320 ? "320 (reliable — start here)" : n === 512 ? "512 (balanced)" : "768 (dense, hard to catch)";
+    if (n === 320) o.selected = true;
     chunkSel.appendChild(o);
   }
 
@@ -163,6 +164,29 @@ function initSend(): void {
   });
   btnPrev.addEventListener("click", () => handle?.stepPrev());
   btnNext.addEventListener("click", () => handle?.stepNext());
+
+  // Calibration: hold the static starting spell while the receiver trains.
+  el<HTMLButtonElement>("send-calib").addEventListener("click", () => {
+    hideError(errBox);
+    handle?.stop();
+    handle = null;
+    try {
+      paintCalibrationQr(asQrCanvas(canvas));
+      spell.textContent = "CALIBRATION SPELL — hold still until the receiver says LOCKED";
+      bar.style.width = "100%";
+      meta.textContent = "Calibration spell held. Receiver: run Calibrate until LOCKED, then start the loop here.";
+    } catch (e) {
+      showError(errBox, e);
+    }
+  });
+  el<HTMLButtonElement>("send-start-loop").addEventListener("click", () => {
+    if (payloads.length === 0) {
+      showError(errBox, new Error("Pick a file first, then start the haunting loop."));
+      return;
+    }
+    hideError(errBox);
+    startLoop();
+  });
 }
 
 /* ---------------- RECEIVE ---------------- */
@@ -242,15 +266,81 @@ function initReceive(): void {
     onError: (e: unknown) => showError(errBox, e),
   };
 
+  /* ---- calibration: train the eye on the sender's starting spell ---- */
+  const calibGuide = el<HTMLElement>("calib-guide");
+  const calibBar = el<HTMLElement>("calib-progress");
+  const calibStats = el<HTMLElement>("calib-stats");
+  const btnCalib = el<HTMLButtonElement>("calib-start");
+  const btnCatch = el<HTMLButtonElement>("calib-catch");
+  let calib: HauntCameraHandle | null = null;
+  let calibrated = false;
+
+  const paintCalibration = (s: CalibrationState) => {
+    calibGuide.textContent = CALIBRATION_MESSAGES[s.guidance];
+    calibGuide.classList.toggle("locked", s.locked);
+    calibBar.style.width = `${(s.streak / s.hitsNeeded) * 100}%`;
+    calibStats.textContent =
+      `Training ${Math.min(s.streak, s.hitsNeeded)} / ${s.hitsNeeded} · decoded ${s.hits}/${s.attempts} polls` +
+      (s.fillRatio > 0 ? ` · spell fills ${Math.round(s.fillRatio * 100)}% of frame width` : "");
+    if (s.locked && !calibrated) {
+      calibrated = true;
+      btnCatch.disabled = false;
+    }
+  };
+
+  const stopAllCameras = () => {
+    calib?.stop();
+    calib = null;
+    cam?.stop();
+    cam = null;
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    btnCalib.disabled = false;
+  };
+
+  btnCalib.addEventListener("click", () => {
+    hideError(errBox);
+    stopAllCameras();
+    calibrated = false;
+    btnCatch.disabled = true;
+    calibGuide.textContent = "Opening the spirit eye for calibration…";
+    startHauntCalibration(video, scratch, {
+      onState: paintCalibration,
+      onError: (e: unknown) => showError(errBox, e),
+    })
+      .then((h) => {
+        calib = h;
+        btnCalib.disabled = true;
+        btnStart.disabled = true;
+        btnStop.disabled = false;
+        status.textContent = "Calibrating — sender must hold the CALIBRATION SPELL (Send tab → Show calibration spell).";
+      })
+      .catch((e: unknown) => {
+        showError(errBox, e);
+        status.textContent = "Camera failed — paste mode below still works fully offline.";
+      });
+  });
+
+  btnCatch.addEventListener("click", () => {
+    // Eye is trained: swap calibration for catching on the same video feed.
+    stopAllCameras();
+    btnStart.click();
+  });
+
   btnStart.addEventListener("click", () => {
     hideError(errBox);
+    calib?.stop();
+    calib = null;
+    btnCalib.disabled = false;
     status.textContent = "Opening the spirit eye…";
-    startHauntCamera(video, scratch, events)
+    startHauntCamera(video, scratch, { ...events, onProgress: paintProgress }, { receiver })
       .then((h) => {
         cam = h;
         btnStart.disabled = true;
         btnStop.disabled = false;
-        status.textContent = "Watching for haunted QR… point the camera at the sender.";
+        status.textContent = calibrated
+          ? "Eye trained — catching spells. Any order works; duplicates are fine, the loop repeats."
+          : "Watching for haunted QR… (tip: calibrate first for far fewer misses)";
       })
       .catch((e: unknown) => {
         showError(errBox, e);
@@ -258,10 +348,7 @@ function initReceive(): void {
       });
   });
   btnStop.addEventListener("click", () => {
-    cam?.stop();
-    cam = null;
-    btnStart.disabled = false;
-    btnStop.disabled = true;
+    stopAllCameras();
     status.textContent = "Eye closed.";
   });
 

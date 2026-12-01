@@ -161,6 +161,20 @@ textarea {
   border-radius: 12px;
   border: 2px solid #4a2a6b;
 }
+.cam-wrap { position: relative; }
+.cam-target {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: min(62%, 240px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border: 2px dashed var(--acid);
+  border-radius: 10px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.calib-guide { font-size: 1.05rem; color: var(--pumpkin); }
+.calib-guide.locked { color: var(--acid); text-shadow: 0 0 10px rgba(157, 255, 63, 0.6); }
 
 #result-preview img, #result-preview video { max-width: 100%; border-radius: 12px; border: 2px solid var(--orange); }
 #result-preview audio { width: 100%; }
