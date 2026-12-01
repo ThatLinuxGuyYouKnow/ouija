@@ -45,6 +45,8 @@ export interface MatchView {
   /** `scores[round][i]` for i = 0 host, 1 guest. null = no counted run yet. */
   readonly scores: readonly (readonly [number | null, number | null])[];
   readonly totals: readonly [number, number];
+  /** Seed for each round, or null until that round is open. Index = round. */
+  readonly seeds: readonly (number | null)[];
   /** First round that lacks a counted run from either player; equals `rounds` when finished. */
   readonly openRound: number;
   /** Set once every round is finished: the winner's key, or "tie". */
@@ -157,5 +159,7 @@ export function deriveMatch(store: Store, matchId: Hex, cache?: VerifyCache): Ma
   const winner = openRound < rounds ? null : totals[0] === totals[1] ? "tie" : totals[0] > totals[1] ? host : (guest as Hex);
   const cheaters = [...new Set(evidence.flatMap((ev) => (ev.type === "equivocation" ? [ev.author] : [])))].sort(cmp);
 
-  return { matchId, rounds, host, guest, extraPlayers: others.slice(1), runs, malformed, scores, totals, openRound, winner, cheaters, evidence };
+  const seeds = Array.from({ length: rounds }, (_, r) => seedOf(r));
+
+  return { matchId, rounds, host, guest, extraPlayers: others.slice(1), runs, malformed, scores, totals, seeds, openRound, winner, cheaters, evidence };
 }

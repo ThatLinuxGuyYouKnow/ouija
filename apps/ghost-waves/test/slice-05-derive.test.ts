@@ -32,6 +32,7 @@ describe("slice 5: deriveMatch", () => {
     const v = deriveMatch(g.store, g.matchId);
     expect(v.guest).toBe(bob.id);
     expect(v.openRound).toBe(3);
+    expect(v.seeds).toEqual([0, 1, 2].map((r) => seedFrom(g, r)));
     expect(v.evidence).toEqual([]);
     expect(v.runs.every((r) => r.counted && r.flag === "ok")).toBe(true);
     const expectTotal = (who: "alice" | "bob") =>

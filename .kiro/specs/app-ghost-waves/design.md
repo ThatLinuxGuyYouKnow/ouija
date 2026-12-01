@@ -59,3 +59,6 @@ Key properties (named by invariant):
 - `changing a counted run changes every later seed`
 - `deriveMatch is the same for any merge order of the same entries`
 - `any byte flip in an imported run token is rejected or flagged`
+
+## Exchange (slice 6)
+A token carries the sender's own chain, minus entries already sent (`exportToken(store, me, alreadySent?)`), as a sync `full` or `delta` message. The whole chain is sent, not one match, so prev links stay unbroken at the receiver. Import is core `merge`: forged entries are refused and reported. Chunked export/import wraps the transports token chunker. `MatchView.seeds` gives each round's seed once it is open.

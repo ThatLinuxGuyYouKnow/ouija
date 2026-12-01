@@ -1,5 +1,5 @@
-import { append, createIdentity, type Entry, type Hex, type Identity, type Store } from "@ouija/core";
-import { FIRE, PLAYING, appendMatch, appendRun, encodeRunBody, initialState, rleEncode, rngInt, rngSeed, runBodyFor, seedFor, step, type CountedRun, type RunBody, type Runs } from "../src/index.js";
+import { append, createIdentity, merge, storeOf, type Entry, type Hex, type Identity, type Store } from "@ouija/core";
+import { FIRE, PLAYING, deriveMatch, exportToken, importToken, appendMatch, appendRun, encodeRunBody, initialState, rleEncode, rngInt, rngSeed, runBodyFor, seedFor, step, type CountedRun, type RunBody, type Runs } from "../src/index.js";
 
 export const alice: Identity = createIdentity(new Uint8Array(32).fill(1));
 export const bob: Identity = createIdentity(new Uint8Array(32).fill(2));
@@ -83,3 +83,43 @@ export function withEntry(store: Store, e: Entry): Store {
 }
 
 export { append, encodeRunBody };
+
+// ---- two-device simulation over tokens (slice 6) ----
+
+export interface Device {
+  readonly identity: Identity;
+  store: Store;
+  /** Entries this device has already put in a token. */
+  sent: Store;
+}
+
+export const device = (identity: Identity): Device => ({ identity, store: { entries: new Map() }, sent: { entries: new Map() } });
+
+export function hostStartsMatch(d: Device, rounds = 3): Hex {
+  const m = appendMatch(d.store, d.identity, rounds, { wall: 1, counter: 0 });
+  d.store = m.store;
+  return m.entry.id;
+}
+
+/** Plays the lowest round that is open and not yet played by this device. Returns false if none. */
+export function devicePlay(d: Device, matchId: Hex, pseed: number, clock: number): boolean {
+  const v = deriveMatch(d.store, matchId);
+  const me = d.identity.id === v.host ? 0 : 1;
+  for (let r = 0; r < v.rounds; r++) {
+    const seed = v.seeds[r];
+    if (seed === null || seed === undefined || v.scores[r]![me] !== null) continue;
+    const opp = [...d.store.entries.values()].filter((e) => e.author !== d.identity.id).sort((a, b) => b.seq - a.seq)[0];
+    const body = runBodyFor(matchId, r, seed, botLog(seed, pseed + r));
+    d.store = appendRun(d.store, d.identity, body, { wall: clock, counter: 0 }, opp ? { [opp.author]: opp.id } : undefined).store;
+    return true;
+  }
+  return false;
+}
+
+/** `from` sends a token to `to`. Returns the token text. */
+export function sendToken(from: Device, to: Device): string {
+  const token = exportToken(from.store, from.identity.id, from.sent);
+  to.store = importToken(to.store, token).store;
+  from.sent = merge(from.sent, storeOf([...from.store.entries.values()].filter((e) => e.author === from.identity.id))).store;
+  return token;
+}
