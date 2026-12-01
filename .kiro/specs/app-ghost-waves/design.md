@@ -62,3 +62,6 @@ Key properties (named by invariant):
 
 ## Exchange (slice 6)
 A token carries the sender's own chain, minus entries already sent (`exportToken(store, me, alreadySent?)`), as a sync `full` or `delta` message. The whole chain is sent, not one match, so prev links stay unbroken at the receiver. Import is core `merge`: forged entries are refused and reported. Chunked export/import wraps the transports token chunker. `MatchView.seeds` gives each round's seed once it is open.
+
+## Seals (slice 7)
+Once every round has a counted run from both players, each player may call `sealMatch`, which appends a core `checkpoint` over the opponent's current head. `MatchView.seals[i]` is that player's first checkpoint made after their own final run whose attested head chain includes the opponent's final counted run. `sealed` is true when both exist. A rewrite of an earlier run after sealing shows up as core's `contradicts-checkpoint` evidence. A seal proves who had seen what, not when.

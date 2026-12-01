@@ -3,7 +3,7 @@
  * know about one match. Nothing is cached or kept between calls, and the result
  * depends only on the set of entries, never on insertion order.
  */
-import { verifyStore, type Evidence, type Hex, type Store, type VerifyCache } from "@ouija/core";
+import { CHECKPOINT_KIND, verifyStore, type Entry, type Evidence, type Hex, type Store, type VerifyCache } from "@ouija/core";
 import { SimError, replay } from "../sim/sim.js";
 import { BodyError, MATCH_KIND, RUN_KIND, parseMatchBody, parseRunBody, seedFor, type CountedRun, type RunBody } from "./entries.js";
 
@@ -30,6 +30,14 @@ export interface RunView {
   readonly score: number;
 }
 
+/** One player's counter-signed checkpoint over the other player's head, made after the match finished. */
+export interface SealView {
+  readonly id: Hex;
+  readonly seq: number;
+  /** The opponent head the checkpoint attests to. */
+  readonly head: Hex;
+}
+
 export interface MatchView {
   readonly matchId: Hex;
   readonly rounds: number;
@@ -51,6 +59,13 @@ export interface MatchView {
   readonly openRound: number;
   /** Set once every round is finished: the winner's key, or "tie". */
   readonly winner: Hex | "tie" | null;
+  /**
+   * `seals[i]` for i = 0 host, 1 guest: that player's first checkpoint made after their own final run
+   * that covers the opponent's final counted run. Always [null, null] until the match is finished.
+   */
+  readonly seals: readonly [SealView | null, SealView | null];
+  /** True when both players have sealed. */
+  readonly sealed: boolean;
   /** Authors with equivocation evidence. */
   readonly cheaters: readonly Hex[];
   /** Everything verifyStore reports for the whole store, sorted. */
@@ -156,10 +171,36 @@ export function deriveMatch(store: Store, matchId: Hex, cache?: VerifyCache): Ma
     if ((row[0] === null || row[1] === null) && openRound === rounds) openRound = r;
   }
 
+  // Seals: only meaningful once every round has a counted run from both players.
+  const seals: [SealView | null, SealView | null] = [null, null];
+  if (openRound === rounds && guest) {
+    const byId = new Map(entries.map((e) => [e.id, e] as const));
+    const chainIncludes = (from: Entry | undefined, target: Entry): boolean => {
+      for (let e = from; e && e.author === target.author && e.seq >= target.seq; e = e.prev ? byId.get(e.prev) : undefined) if (e.id === target.id) return true;
+      return false;
+    };
+    players.forEach((author, i) => {
+      const opponent = players[1 - i]!;
+      const ownFinal = byId.get(countedOf(author, rounds - 1)!.id)!;
+      const theirFinal = byId.get(countedOf(opponent, rounds - 1)!.id)!;
+      const cps = entries
+        .filter((e) => e.author === author && e.kind === CHECKPOINT_KIND && e.seq > ownFinal.seq)
+        .sort((a, b) => a.seq - b.seq || cmp(a.id, b.id));
+      for (const cp of cps) {
+        const deps = Object.entries(cp.deps);
+        if (deps.length !== 1 || deps[0]![0] !== opponent) continue;
+        if (chainIncludes(byId.get(deps[0]![1]), theirFinal)) {
+          seals[i] = { id: cp.id, seq: cp.seq, head: deps[0]![1] };
+          break;
+        }
+      }
+    });
+  }
+
   const winner = openRound < rounds ? null : totals[0] === totals[1] ? "tie" : totals[0] > totals[1] ? host : (guest as Hex);
   const cheaters = [...new Set(evidence.flatMap((ev) => (ev.type === "equivocation" ? [ev.author] : [])))].sort(cmp);
 
   const seeds = Array.from({ length: rounds }, (_, r) => seedOf(r));
 
-  return { matchId, rounds, host, guest, extraPlayers: others.slice(1), runs, malformed, scores, totals, seeds, openRound, winner, cheaters, evidence };
+  return { matchId, rounds, host, guest, extraPlayers: others.slice(1), runs, malformed, scores, totals, seeds, openRound, winner, seals, sealed: seals[0] !== null && seals[1] !== null, cheaters, evidence };
 }
