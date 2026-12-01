@@ -14,7 +14,7 @@
  * the user never deletes/reinstalls anything. The page shows an
  * "update ready → reload" banner on controllerchange (see src/main.ts).
  */
-const HAUNT_RELEASE = "0.3.0+e0a98308"; // HAUNT-RELEASE: rewritten by build.mjs
+const HAUNT_RELEASE = "0.3.0+43248e27"; // HAUNT-RELEASE: rewritten by build.mjs
 const CACHE = `haunt-${HAUNT_RELEASE}`;
 const CORE_ASSETS = [
   "./",
@@ -23,7 +23,7 @@ const CORE_ASSETS = [
   "./manifest.webmanifest",
   "./vendor/qrcode.js",
   "./vendor/jsQR.js",
-  "./build/haunt-bundle.e0a98308.js", // HAUNT-BUNDLE: rewritten by build.mjs
+  "./build/haunt-bundle.43248e27.js", // HAUNT-BUNDLE: rewritten by build.mjs
 ];
 
 self.addEventListener("install", (event) => {

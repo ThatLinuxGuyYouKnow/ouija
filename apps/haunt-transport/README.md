@@ -103,6 +103,17 @@ The app now uses only `crc32Hex` from `@ouija/sync` and the `QrCanvas` type from
 Verify the hard rule yourself: `git status --short` shows only new files
 under `apps/haunt-transport/` — zero modifications to the skeleton.
 
+## Spell designs (sender picks, receiver reads all of them)
+
+`Plain`, `Skeleton head`, `Frankenstein`, `Pumpkin head`. Each character is an
+11x11 pixel-art emblem stamped in the centre of the code on a white knockout,
+over ordinary square modules, so the scan path and speed are the same as plain:
+the data modules are untouched and the ~4% covered by the emblem is repaired by
+QR error correction (level M). Pure black on white, `fillRect` only. Small codes
+(the calibration spell) never get an emblem.
+`test/transport.test.ts` decodes every droplet in every design through the real
+jsQR at 4 px per module (a clean raster, not a camera).
+
 ## Speed and reliability (measured in `test/transport.test.ts`)
 
 Seeded camera model, 20 KB file, 500 runs per row (a model of sampling phase,

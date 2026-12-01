@@ -4,7 +4,7 @@
  * through the animated QR on the send canvas.
  */
 import { countHauntFrames, defaultRepair, encodeHauntFile, HauntReceiver, type HauntFile } from "./haunt.js";
-import { paintCalibrationQr, startHauntSend, type HauntSendHandle } from "./send.js";
+import { paintCalibrationQr, QR_STYLES, startHauntSend, type HauntSendHandle, type QrStyle } from "./send.js";
 import type { QrCanvas } from "@ouija/transports";
 import { addPastedPayloads, startHauntCamera, startHauntCalibration, type HauntCameraHandle } from "./receive.js";
 import { CALIBRATION_MESSAGES, type CalibrationState } from "./calibration.js";
@@ -84,6 +84,7 @@ function initSend(): void {
   const meta = el<HTMLElement>("send-meta");
   const chunkSel = el<HTMLSelectElement>("chunk-size");
   const speedSel = el<HTMLSelectElement>("speed");
+  const styleSel = el<HTMLSelectElement>("qr-style");
   const canvas = el<HTMLCanvasElement>("send-canvas");
   const spell = el<HTMLElement>("send-spell");
   const bar = el<HTMLElement>("send-progress");
@@ -116,7 +117,7 @@ function initSend(): void {
     handle = null;
     if (payloads.length === 0) return;
     const intervalMs = Number(speedSel.value);
-    handle = startHauntSend(asQrCanvas(canvas), payloads, { intervalMs, onFrame: paintBar });
+    handle = startHauntSend(asQrCanvas(canvas), payloads, { intervalMs, style: QR_STYLES.find((s) => s === styleSel.value) as QrStyle | undefined, onFrame: paintBar });
     paused = false;
     btnPlay.textContent = "Pause haunting";
   };
@@ -154,6 +155,7 @@ function initSend(): void {
     if (f) void loadFile(f);
   });
   speedSel.addEventListener("change", startLoop);
+  styleSel.addEventListener("change", startLoop);
   btnPlay.addEventListener("click", () => {
     if (!handle) return;
     paused = !paused;

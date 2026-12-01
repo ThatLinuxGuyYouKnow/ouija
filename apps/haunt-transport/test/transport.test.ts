@@ -15,7 +15,7 @@ import { chunkBlob, dropletMask, FountainDecoder, makeDroplet } from "../src/fou
 import { decodeDroplet, encodeDroplet, fromBase44, toBase44 } from "../src/wire.js";
 import { defaultRepair, encodeHauntFile, HauntReceiver, type HauntFile } from "../src/haunt.js";
 import { encodeQrMatrix, type QrFactory } from "../src/qr-matrix.js";
-import { paintHauntQr } from "../src/send.js";
+import { paintHauntQr, EMBLEMS, EMBLEM_SIZE, QR_STYLES, type QrStyle } from "../src/send.js";
 import { computeRoi, scanPixels } from "../src/receive.js";
 
 function loadVendor<T>(file: string): T {
@@ -164,7 +164,7 @@ describe("HauntReceiver on fountain payloads", () => {
 });
 
 describe("real qrcode + jsQR round trip", () => {
-  function raster(matrix: boolean[][], px: number) {
+  function raster(matrix: boolean[][], px: number, design: QrStyle = "plain") {
     const size = (matrix.length + 8) * px;
     const data = new Uint8ClampedArray(size * size * 4);
     let style = "#fff";
@@ -191,6 +191,7 @@ describe("real qrcode + jsQR round trip", () => {
         }),
       } as never,
       matrix,
+      design,
     );
     return { data, size };
   }
@@ -209,6 +210,44 @@ describe("real qrcode + jsQR round trip", () => {
         done ??= rx.addPayload(hit!.data);
       }
       expect(done).toEqual(f);
+    } finally {
+      delete (globalThis as unknown as { qrcode?: unknown }).qrcode;
+    }
+  });
+
+  it.each([...QR_STYLES])("%s design: every droplet still decodes through jsQR at the 4 px/module the canvas gives", (style) => {
+    (globalThis as unknown as { qrcode: QrFactory }).qrcode = qrcode;
+    try {
+      for (const chunk of [240, 320, 420]) {
+        const f = file(3000, chunk + 9);
+        const payloads = encodeHauntFile(f, chunk, "style", 3);
+        const rx = new HauntReceiver();
+        let done: HauntFile | null = null;
+        for (const p of payloads) {
+          const { data, size } = raster(encodeQrMatrix(p), 4, style);
+          const hit = jsQR(data, size, size, { inversionAttempts: "dontInvert" });
+          expect(hit?.data, `${style} @${chunk}`).toBe(p);
+          done ??= rx.addPayload(hit!.data);
+        }
+        expect(done).toEqual(f);
+      }
+    } finally {
+      delete (globalThis as unknown as { qrcode?: unknown }).qrcode;
+    }
+  });
+
+  it("designs differ from each other, emblems are well-formed, and only big codes get one", () => {
+    (globalThis as unknown as { qrcode: QrFactory }).qrcode = qrcode;
+    try {
+      const big = encodeQrMatrix(encodeHauntFile(file(2000), 240, "d")[0]!);
+      const small = encodeQrMatrix("HAUNT-CALIBRATION-1");
+      const pics = QR_STYLES.map((s) => raster(big, 4, s).data.join());
+      expect(new Set(pics).size).toBe(QR_STYLES.length);
+      for (const s of QR_STYLES) expect(raster(small, 4, s).data).toEqual(raster(small, 4, "plain").data);
+      for (const e of Object.values(EMBLEMS)) {
+        expect(e).toHaveLength(EMBLEM_SIZE);
+        for (const row of e) expect(row).toMatch(new RegExp(`^[X.]{${EMBLEM_SIZE}}$`));
+      }
     } finally {
       delete (globalThis as unknown as { qrcode?: unknown }).qrcode;
     }

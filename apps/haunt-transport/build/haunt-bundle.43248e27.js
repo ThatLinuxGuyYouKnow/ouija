@@ -457,7 +457,51 @@
     paintHauntQr(canvas, encodeQrMatrix(CALIBRATION_PAYLOAD));
   }
   var HAUNT_QUIET_MODULES = 4;
-  function paintHauntQr(canvas, matrix) {
+  var QR_STYLES = ["plain", "skeleton", "frankenstein", "pumpkin"];
+  var EMBLEMS = {
+    skeleton: [
+      "..XXXXXXX..",
+      ".XXXXXXXXX.",
+      "XXXXXXXXXXX",
+      "XX..XXX..XX",
+      "XX..XXX..XX",
+      "XXXXX.XXXXX",
+      ".XXXXXXXXX.",
+      "..XXXXXXX..",
+      "..X.X.X.X..",
+      "..X.X.X.X..",
+      "...XXXXX..."
+    ],
+    frankenstein: [
+      "XXXXXXXXXXX",
+      "XXXXXXXXXXX",
+      "X.X.X.X.X.X",
+      "X.XXX.XXX.X",
+      "X.X.X.X.X.X",
+      "XX...X...XX",
+      "XX.......XX",
+      "X.XXXXXXX.X",
+      "X.X.X.X.X.X",
+      ".X.......X.",
+      "..XXXXXXX.."
+    ],
+    pumpkin: [
+      "....XXX....",
+      ".....X.....",
+      "..XXXXXXX..",
+      ".XXXXXXXXX.",
+      "XX..XXX..XX",
+      "XXX.XXX.XXX",
+      "XXXXX.XXXXX",
+      "XXXXXXXXXXX",
+      "XX.X.X.X.XX",
+      ".XXX...XXX.",
+      "..XXXXXXX.."
+    ]
+  };
+  var EMBLEM_SIZE = 11;
+  var EMBLEM_MIN_MODULES = 61;
+  function paintHauntQr(canvas, matrix, style = "plain") {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("haunt send: canvas 2D context unavailable");
     const n = matrix.length;
@@ -469,11 +513,21 @@
     const total = cell * span;
     const ox = Math.floor((canvas.width - total) / 2) + HAUNT_QUIET_MODULES * cell;
     const oy = Math.floor((canvas.height - total) / 2) + HAUNT_QUIET_MODULES * cell;
+    const emblem = style !== "plain" && n >= EMBLEM_MIN_MODULES ? EMBLEMS[style] : null;
+    const knock = emblem ? Math.floor((n - EMBLEM_SIZE) / 2) : -1;
+    const covered = (r, c) => emblem !== null && r >= knock - 1 && r <= knock + EMBLEM_SIZE && c >= knock - 1 && c <= knock + EMBLEM_SIZE;
     ctx.fillStyle = "#000";
     for (let y = 0; y < n; y++) {
       const row = matrix[y];
       for (let x = 0; x < row.length; x++) {
-        if (row[x]) ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+        if (row[x] && !covered(y, x)) ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+      }
+    }
+    if (emblem) {
+      for (let r = 0; r < EMBLEM_SIZE; r++) {
+        for (let c = 0; c < EMBLEM_SIZE; c++) {
+          if (emblem[r][c] === "X") ctx.fillRect(ox + (knock + c) * cell, oy + (knock + r) * cell, cell, cell);
+        }
       }
     }
   }
@@ -484,7 +538,7 @@
     let i = 0;
     let timer = null;
     const paint = () => {
-      paintHauntQr(canvas, encodeQrMatrix(payloads[i % payloads.length]));
+      paintHauntQr(canvas, encodeQrMatrix(payloads[i % payloads.length]), options?.style);
       onFrame?.(i % payloads.length, payloads.length);
     };
     const tick = () => {
@@ -785,6 +839,7 @@
     const meta = el("send-meta");
     const chunkSel = el("chunk-size");
     const speedSel = el("speed");
+    const styleSel = el("qr-style");
     const canvas = el("send-canvas");
     const spell = el("send-spell");
     const bar = el("send-progress");
@@ -812,7 +867,7 @@
       handle = null;
       if (payloads.length === 0) return;
       const intervalMs = Number(speedSel.value);
-      handle = startHauntSend(asQrCanvas(canvas), payloads, { intervalMs, onFrame: paintBar });
+      handle = startHauntSend(asQrCanvas(canvas), payloads, { intervalMs, style: QR_STYLES.find((s) => s === styleSel.value), onFrame: paintBar });
       paused = false;
       btnPlay.textContent = "Pause haunting";
     };
@@ -845,6 +900,7 @@
       if (f) void loadFile(f);
     });
     speedSel.addEventListener("change", startLoop);
+    styleSel.addEventListener("change", startLoop);
     btnPlay.addEventListener("click", () => {
       if (!handle) return;
       paused = !paused;
