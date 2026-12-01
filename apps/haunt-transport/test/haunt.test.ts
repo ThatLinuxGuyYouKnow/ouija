@@ -16,7 +16,7 @@ import {
   type HauntFile,
 } from "../src/haunt.js";
 import { encodeQrMatrix } from "../src/qr-matrix.js";
-import { startHauntSend } from "../src/send.js";
+import { paintHauntQr, HAUNT_QUIET_MODULES, startHauntSend } from "../src/send.js";
 import { scanPixels } from "../src/receive.js";
 
 function shuffled<T>(arr: T[], seed: number): T[] {
@@ -207,5 +207,86 @@ describe("scanPixels seam", () => {
     const rx = new HauntReceiver();
     expect(scanPixels(new Uint8ClampedArray(4), 1, 1, rx, () => null)).toBeNull();
     expect(rx.progress()).toBeNull();
+  });
+});
+
+describe("paintHauntQr (centered + quiet zone)", () => {
+  function recordingCanvas(w: number, h: number) {
+    const rects: Array<{ style: string; x: number; y: number; w: number; h: number }> = [];
+    let style = "";
+    return {
+      rects,
+      canvas: {
+        width: w,
+        height: h,
+        getContext: () => ({
+          get fillStyle() {
+            return style;
+          },
+          set fillStyle(v: string) {
+            style = v;
+          },
+          fillRect(x: number, y: number, rw: number, rh: number) {
+            rects.push({ style, x, y, w: rw, h: rh });
+          },
+        }),
+      } as never,
+    };
+  }
+
+  it("clears white, centers, and keeps a 4-module quiet zone on all sides", () => {
+    const W = 360;
+    const H = 360;
+    const n = 21; // typical QR version-1-ish size
+    const matrix = Array.from({ length: n }, () => Array.from({ length: n }, () => true));
+    const { rects, canvas } = recordingCanvas(W, H);
+    paintHauntQr(canvas, matrix);
+
+    // First paint is the full-canvas white clear.
+    expect(rects[0]).toEqual({ style: "#fff", x: 0, y: 0, w: W, h: H });
+
+    const dark = rects.slice(1);
+    expect(dark.length).toBe(n * n);
+    expect(new Set(dark.map((r) => r.style))).toEqual(new Set(["#000"]));
+
+    const cell = Math.floor(Math.min(W, H) / (n + HAUNT_QUIET_MODULES * 2));
+    const quiet = HAUNT_QUIET_MODULES * cell;
+    const minX = Math.min(...dark.map((r) => r.x));
+    const minY = Math.min(...dark.map((r) => r.y));
+    const maxR = Math.max(...dark.map((r) => r.x + r.w));
+    const maxB = Math.max(...dark.map((r) => r.y + r.h));
+
+    // Quiet zone intact on every side (dark modules never touch the edge).
+    expect(minX).toBeGreaterThanOrEqual(quiet);
+    expect(minY).toBeGreaterThanOrEqual(quiet);
+    expect(W - maxR).toBeGreaterThanOrEqual(quiet);
+    expect(H - maxB).toBeGreaterThanOrEqual(quiet);
+
+    // Centered: leftover slack split evenly (within one cell of rounding).
+    expect(Math.abs(minX - (W - maxR))).toBeLessThanOrEqual(cell);
+    expect(Math.abs(minY - (H - maxB))).toBeLessThanOrEqual(cell);
+
+    // Regression: the old edge-to-edge draw started at (0,0) — never again.
+    expect(minX).toBeGreaterThan(0);
+    expect(minY).toBeGreaterThan(0);
+  });
+
+  it("stays in bounds on a non-square canvas and clears an empty matrix", () => {
+    const { rects, canvas } = recordingCanvas(360, 300);
+    paintHauntQr(canvas, []);
+    expect(rects).toEqual([{ style: "#fff", x: 0, y: 0, w: 360, h: 300 }]);
+
+    const m = [
+      [true, false],
+      [false, true],
+    ];
+    const r2 = recordingCanvas(360, 300);
+    paintHauntQr(r2.canvas, m);
+    for (const r of r2.rects.slice(1)) {
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.y).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.w).toBeLessThanOrEqual(360);
+      expect(r.y + r.h).toBeLessThanOrEqual(300);
+    }
   });
 });

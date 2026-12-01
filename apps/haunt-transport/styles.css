@@ -88,9 +88,14 @@ button, select {
 button:disabled { opacity: 0.45; cursor: default; }
 button:hover:not(:disabled) { background: #452171; }
 
-/* The haunted stage: glow + flicker live on the WRAPPER, never on the QR modules. */
+/* The haunted stage: glow + flicker live on the WRAPPER, never on the QR modules.
+ * The canvas keeps a white quiet zone painted inside it (see paintHauntQr),
+ * so the black stage padding reads as a frame — not as merged dark modules. */
 .qr-stage {
-  display: inline-block;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
   padding: 14px;
   border-radius: 18px;
   background: #000;
@@ -104,7 +109,16 @@ button:hover:not(:disabled) { background: #452171; }
   55% { box-shadow: 0 0 18px rgba(193, 18, 31, 0.55), inset 0 0 14px rgba(255, 123, 28, 0.2); }
   75% { box-shadow: 0 0 26px rgba(157, 255, 63, 0.4), inset 0 0 20px rgba(255, 123, 28, 0.3); }
 }
-#send-canvas { display: block; width: min(72vw, 360px); height: auto; image-rendering: pixelated; }
+#send-canvas {
+  display: block;
+  margin: 0 auto;
+  width: min(72vw, 360px);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  image-rendering: pixelated;
+  background: #fff;
+  border-radius: 6px;
+}
 
 .spell {
   font-size: 1.2rem;

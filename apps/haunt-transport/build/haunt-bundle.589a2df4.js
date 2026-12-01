@@ -171,23 +171,6 @@
     return { msgId, index, total, payload: bytes };
   }
 
-  // ../../packages/transports/src/qr-dom.ts
-  function drawQrMatrix(canvas, matrix) {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("qr-dom: canvas 2D context unavailable");
-    const size = matrix.length;
-    const cell = size > 0 ? Math.max(1, Math.floor(Math.min(canvas.width, canvas.height) / size)) : 0;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#000";
-    for (let y = 0; y < size; y++) {
-      const row = matrix[y];
-      for (let x = 0; x < row.length; x++) {
-        if (row[x]) ctx.fillRect(x * cell, y * cell, cell, cell);
-      }
-    }
-  }
-
   // src/haunt.ts
   var HauntError = class extends Error {
     constructor(message, options) {
@@ -322,6 +305,27 @@
   }
 
   // src/send.ts
+  var HAUNT_QUIET_MODULES = 4;
+  function paintHauntQr(canvas, matrix) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("haunt send: canvas 2D context unavailable");
+    const n = matrix.length;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (n === 0) return;
+    const span = n + HAUNT_QUIET_MODULES * 2;
+    const cell = Math.max(1, Math.floor(Math.min(canvas.width, canvas.height) / span));
+    const total = cell * span;
+    const ox = Math.floor((canvas.width - total) / 2) + HAUNT_QUIET_MODULES * cell;
+    const oy = Math.floor((canvas.height - total) / 2) + HAUNT_QUIET_MODULES * cell;
+    ctx.fillStyle = "#000";
+    for (let y = 0; y < n; y++) {
+      const row = matrix[y];
+      for (let x = 0; x < row.length; x++) {
+        if (row[x]) ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+      }
+    }
+  }
   function startHauntSend(canvas, payloads, options, setIntervalFn = setInterval, clearIntervalFn = clearInterval) {
     if (payloads.length === 0) throw new Error("haunt send: nothing to send (empty payload list)");
     const intervalMs = options?.intervalMs ?? 250;
@@ -329,7 +333,7 @@
     let i = 0;
     let timer = null;
     const paint = () => {
-      drawQrMatrix(canvas, encodeQrMatrix(payloads[i % payloads.length]));
+      paintHauntQr(canvas, encodeQrMatrix(payloads[i % payloads.length]));
       onFrame?.(i % payloads.length, payloads.length);
     };
     const tick = () => {

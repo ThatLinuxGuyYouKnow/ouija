@@ -59,7 +59,9 @@ or manifest/icons ever drift out of sync.
    `@ouija/transports` (per-payload CRC32, survives misreads/shuffle/dups).
 4. `src/qr-matrix.ts` renders each payload through the vendored offline
    `qrcode-generator` (`typeNumber 0` = smallest fitting version, EC level M);
-   `src/send.ts` flashes them via the skeleton's `drawQrMatrix()`.
+   `src/send.ts` flashes them with `paintHauntQr()` — centered, with a
+   4-module white quiet zone (the skeleton's `drawQrMatrix()` is edge-to-edge
+   with no quiet zone, unscannable against our dark stage).
 5. RECEIVE decodes camera pixels with vendored offline `jsQR`, feeds text to
    the skeleton's `qrPayloadToFrame()` + `Reassembler` (via `HauntReceiver`),
    and unpacks the envelope. Noise returns `null` and waits for the next loop;
@@ -71,7 +73,7 @@ or manifest/icons ever drift out of sync.
 |---|---|---|
 | `frame`, `Reassembler` (`@ouija/sync`) | `src/haunt.ts` | split / reassemble arbitrary bytes, any order + dups |
 | `framesToQrPayloads`, `qrPayloadToFrame`, `QrPayloadError` (`@ouija/transports`) | `src/haunt.ts` | checksummed scannable payloads |
-| `drawQrMatrix`, `QrCanvas` (`@ouija/transports`) | `src/send.ts`, `src/main.ts` | canvas rendering |
+| `QrCanvas` type (`@ouija/transports`) | `src/send.ts`, `src/main.ts` | canvas shape (paint is local: centered + quiet zone, see `paintHauntQr`) |
 | `renderQrLoop`/`scanQrLoop` *pattern* | `src/send.ts`, `src/receive.ts` | mirrored (haunt carries files, not sync `Message`s, so it owns the loop with index reporting) |
 
 Verify the hard rule yourself: `git status --short` shows only new files
