@@ -7,95 +7,9 @@
   // ../../packages/sync/src/message.ts
   var PROTOCOL_VERSION = 1;
 
-  // ../../packages/sync/src/frame.ts
-  function frame(blob, maxPayload, msgId) {
-    if (maxPayload < 1) throw new RangeError("maxPayload must be at least 1");
-    const total = Math.max(1, Math.ceil(blob.length / maxPayload));
-    const frames = [];
-    for (let index = 0; index < total; index++) {
-      const start = index * maxPayload;
-      frames.push({ msgId, index, total, payload: blob.slice(start, start + maxPayload) });
-    }
-    return frames;
-  }
-  var FrameError = class extends RangeError {
-    constructor(message) {
-      super(message);
-      this.name = "FrameError";
-    }
-  };
-  var Reassembler = class {
-    pending = /* @__PURE__ */ new Map();
-    totals = /* @__PURE__ */ new Map();
-    add(f) {
-      if (!Number.isInteger(f.total) || f.total < 1) throw new FrameError("Frame.total must be a positive integer");
-      if (!Number.isInteger(f.index) || f.index < 0 || f.index >= f.total) {
-        throw new FrameError("Frame.index must be in [0, total)");
-      }
-      const knownTotal = this.totals.get(f.msgId);
-      if (knownTotal !== void 0 && knownTotal !== f.total) {
-        throw new FrameError(`frame for msgId ${JSON.stringify(f.msgId)} disagrees on total: had ${knownTotal}, got ${f.total}`);
-      }
-      this.totals.set(f.msgId, f.total);
-      let parts = this.pending.get(f.msgId);
-      if (!parts) {
-        parts = /* @__PURE__ */ new Map();
-        this.pending.set(f.msgId, parts);
-      }
-      parts.set(f.index, f.payload);
-      if (parts.size < f.total) return null;
-      const chunks = [];
-      for (let i = 0; i < f.total; i++) {
-        const chunk = parts.get(i);
-        if (!chunk) return null;
-        chunks.push(chunk);
-      }
-      this.pending.delete(f.msgId);
-      this.totals.delete(f.msgId);
-      const length = chunks.reduce((n, c) => n + c.length, 0);
-      const out = new Uint8Array(length);
-      let offset = 0;
-      for (const chunk of chunks) {
-        out.set(chunk, offset);
-        offset += chunk.length;
-      }
-      return out;
-    }
-  };
-
   // ../../packages/sync/src/base64url.ts
   var CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   var CHAR_INDEX = new Map(Array.from(CHARS, (c, i) => [c, i]));
-  function toBase64Url(bytes) {
-    let out = "";
-    for (let i = 0; i < bytes.length; i += 3) {
-      const b0 = bytes[i];
-      const b1 = bytes[i + 1];
-      const b2 = bytes[i + 2];
-      out += CHARS[b0 >> 2];
-      out += CHARS[(b0 & 3) << 4 | (b1 ?? 0) >> 4];
-      if (b1 !== void 0) out += CHARS[(b1 & 15) << 2 | (b2 ?? 0) >> 6];
-      if (b2 !== void 0) out += CHARS[b2 & 63];
-    }
-    return out;
-  }
-  function fromBase64Url(text) {
-    const clean = text.replace(/=+$/, "");
-    const out = [];
-    let buffer = 0;
-    let bits = 0;
-    for (const ch of clean) {
-      const value = CHAR_INDEX.get(ch);
-      if (value === void 0) throw new Error(`invalid base64url character: ${JSON.stringify(ch)}`);
-      buffer = buffer << 6 | value;
-      bits += 6;
-      if (bits >= 8) {
-        bits -= 8;
-        out.push(buffer >> bits & 255);
-      }
-    }
-    return Uint8Array.from(out);
-  }
 
   // ../../packages/sync/src/crc32.ts
   var TABLE = (() => {
@@ -108,9 +22,9 @@
     return t;
   })();
   function crc32(bytes) {
-    let crc = 4294967295;
-    for (const b of bytes) crc = TABLE[(crc ^ b) & 255] ^ crc >>> 8;
-    return (crc ^ 4294967295) >>> 0;
+    let crc2 = 4294967295;
+    for (const b of bytes) crc2 = TABLE[(crc2 ^ b) & 255] ^ crc2 >>> 8;
+    return (crc2 ^ 4294967295) >>> 0;
   }
   function crc32Hex(bytes) {
     return crc32(bytes).toString(16).padStart(8, "0");
@@ -119,56 +33,189 @@
   // ../../packages/sync/src/token.ts
   var TOKEN_PREFIX = `OUIJA${PROTOCOL_VERSION}`;
 
-  // ../../packages/transports/src/qr.ts
-  var QR_PREFIX = "OUIJA-QR";
-  var QrPayloadError = class extends Error {
-    constructor(message, options) {
-      super(message, options);
-      this.name = "QrPayloadError";
+  // src/fountain.ts
+  function rng(id, n) {
+    let s = (Math.imul(id ^ 2654435769, 2246822507) ^ Math.imul(n + 1, 3266489909)) >>> 0;
+    s = s === 0 ? 19088743 : s;
+    return () => {
+      s ^= s << 13;
+      s >>>= 0;
+      s ^= s >>> 17;
+      s ^= s << 5;
+      s >>>= 0;
+      return s;
+    };
+  }
+  function dropletMask(id, n, k) {
+    const words = Math.ceil(k / 32);
+    const mask = new Uint32Array(words);
+    if (n < k) {
+      mask[n >>> 5] = 1 << (n & 31) >>> 0;
+      return mask;
+    }
+    const next = rng(id, n);
+    let any = false;
+    for (let w = 0; w < words; w++) {
+      let bits = next();
+      if (w === words - 1 && k % 32 !== 0) bits &= (1 << k % 32) - 1;
+      mask[w] = bits >>> 0;
+      if (bits !== 0) any = true;
+    }
+    if (!any) mask[0] = 1;
+    return mask;
+  }
+  function xorInto(dst, src) {
+    for (let i = 0; i < dst.length; i++) dst[i] ^= src[i];
+  }
+  function chunkBlob(blob, chunkBytes) {
+    const k = Math.max(1, Math.ceil(blob.length / chunkBytes));
+    const chunks = [];
+    for (let i = 0; i < k; i++) {
+      const c = new Uint8Array(chunkBytes);
+      c.set(blob.subarray(i * chunkBytes, (i + 1) * chunkBytes));
+      chunks.push(c);
+    }
+    return chunks;
+  }
+  function makeDroplet(chunks, id, n) {
+    const k = chunks.length;
+    if (n < k) return chunks[n].slice();
+    const mask = dropletMask(id, n, k);
+    const out = new Uint8Array(chunks[0].length);
+    for (let i = 0; i < k; i++) if (mask[i >>> 5] >>> (i & 31) & 1) xorInto(out, chunks[i]);
+    return out;
+  }
+  var FountainDecoder = class {
+    constructor(k, chunkBytes, id) {
+      this.k = k;
+      this.chunkBytes = chunkBytes;
+      this.id = id;
+      this.pivots = new Array(k).fill(void 0);
+    }
+    pivots;
+    rankCount = 0;
+    seen = /* @__PURE__ */ new Set();
+    get rank() {
+      return this.rankCount;
+    }
+    get complete() {
+      return this.rankCount === this.k;
+    }
+    /** Adds droplet `n`; returns true when the blob is fully determined. */
+    add(n, payload) {
+      if (this.complete || this.seen.has(n)) return this.complete;
+      this.seen.add(n);
+      const row = { mask: dropletMask(this.id, n, this.k), data: payload.slice() };
+      const words = row.mask.length;
+      for (let w = 0; w < words; w++) {
+        while (row.mask[w] !== 0) {
+          const bit = 31 - Math.clz32(row.mask[w] & -row.mask[w]);
+          const col = w * 32 + bit;
+          const p = this.pivots[col];
+          if (!p) {
+            this.pivots[col] = row;
+            this.rankCount++;
+            return this.complete;
+          }
+          for (let j = w; j < words; j++) row.mask[j] ^= p.mask[j];
+          xorInto(row.data, p.data);
+        }
+      }
+      return this.complete;
+    }
+    /** The K chunks concatenated (still zero-padded). Only valid once `complete`. */
+    solve() {
+      if (!this.complete) throw new Error("fountain: not enough droplets yet");
+      const out = new Array(this.k);
+      for (let col = this.k - 1; col >= 0; col--) {
+        const row = this.pivots[col];
+        const x = row.data.slice();
+        for (let j = col + 1; j < this.k; j++) {
+          if (row.mask[j >>> 5] >>> (j & 31) & 1) xorInto(x, out[j]);
+        }
+        out[col] = x;
+      }
+      const blob = new Uint8Array(this.k * this.chunkBytes);
+      out.forEach((c, i) => blob.set(c, i * this.chunkBytes));
+      return blob;
     }
   };
-  function framesToQrPayloads(frames) {
-    return frames.map((f) => {
-      const body = `${QR_PREFIX}.${f.msgId}.${f.index}.${f.total}.${toBase64Url(f.payload)}`;
-      return `${body}.${crc32Hex(new TextEncoder().encode(body))}`;
-    });
+
+  // src/wire.ts
+  var ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:";
+  var BASE = ALPHABET.length;
+  var INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
+  var WIRE_VERSION = 2;
+  var WIRE_HEADER_BYTES = 13;
+  var WIRE_CRC_BYTES = 4;
+  function toBase44(bytes) {
+    let out = "";
+    for (let i = 0; i + 1 < bytes.length; i += 2) {
+      const v = bytes[i] << 8 | bytes[i + 1];
+      out += ALPHABET[v % BASE] + ALPHABET[Math.floor(v / BASE) % BASE] + ALPHABET[Math.floor(v / (BASE * BASE))];
+    }
+    if (bytes.length % 2 === 1) {
+      const v = bytes[bytes.length - 1];
+      out += ALPHABET[v % BASE] + ALPHABET[Math.floor(v / BASE)];
+    }
+    return out;
   }
-  function qrPayloadToFrame(payload) {
-    const lastDot = payload.lastIndexOf(".");
-    if (lastDot === -1) throw new QrPayloadError("malformed QR payload: no checksum separator found");
-    const body = payload.slice(0, lastDot);
-    const checksum = payload.slice(lastDot + 1);
-    let expectedChecksum;
-    try {
-      expectedChecksum = crc32Hex(new TextEncoder().encode(body));
-    } catch (cause) {
-      throw new QrPayloadError("could not checksum payload", { cause });
+  function fromBase44(text) {
+    const rem = text.length % 3;
+    if (rem === 1) return null;
+    const out = new Uint8Array(Math.floor(text.length / 3) * 2 + (rem === 2 ? 1 : 0));
+    let o = 0;
+    const digit = (i) => INDEX.get(text[i]);
+    for (let i = 0; i + 2 < text.length; i += 3) {
+      const a = digit(i);
+      const b = digit(i + 1);
+      const c = digit(i + 2);
+      if (a === void 0 || b === void 0 || c === void 0) return null;
+      const v = a + b * BASE + c * BASE * BASE;
+      if (v > 65535) return null;
+      out[o++] = v >> 8;
+      out[o++] = v & 255;
     }
-    if (checksum !== expectedChecksum) {
-      throw new QrPayloadError("checksum mismatch: QR scan is corrupted or misread");
+    if (rem === 2) {
+      const a = digit(text.length - 2);
+      const b = digit(text.length - 1);
+      if (a === void 0 || b === void 0) return null;
+      const v = a + b * BASE;
+      if (v > 255) return null;
+      out[o] = v;
     }
-    const parts = body.split(".");
-    if (parts.length < 5) {
-      throw new QrPayloadError(`malformed QR payload: expected at least 5 dot-separated header parts, got ${parts.length}`);
-    }
-    const prefix = parts[0];
-    const payloadText = parts.at(-1);
-    const totalText = parts.at(-2);
-    const indexText = parts.at(-3);
-    const msgId = parts.slice(1, -3).join(".");
-    if (prefix !== QR_PREFIX) throw new QrPayloadError(`unrecognized QR payload prefix: ${JSON.stringify(prefix)}`);
-    const index = Number(indexText);
-    const total = Number(totalText);
-    if (!Number.isInteger(index) || !Number.isInteger(total)) {
-      throw new QrPayloadError("QR payload index/total must be integers");
-    }
-    let bytes;
-    try {
-      bytes = fromBase64Url(payloadText);
-    } catch (cause) {
-      throw new QrPayloadError("invalid base64url QR payload", { cause });
-    }
-    return { msgId, index, total, payload: bytes };
+    return out;
+  }
+  var crc = (bytes) => parseInt(crc32Hex(bytes), 16) >>> 0;
+  function encodeDroplet(d) {
+    const body = new Uint8Array(WIRE_HEADER_BYTES + d.chunk.length);
+    const v = new DataView(body.buffer);
+    body[0] = WIRE_VERSION;
+    v.setUint32(1, d.id >>> 0);
+    v.setUint16(5, d.k);
+    v.setUint16(7, d.n);
+    v.setUint32(9, d.len);
+    body.set(d.chunk, WIRE_HEADER_BYTES);
+    const out = new Uint8Array(body.length + WIRE_CRC_BYTES);
+    out.set(body);
+    new DataView(out.buffer).setUint32(body.length, crc(body));
+    return toBase44(out);
+  }
+  function decodeDroplet(text) {
+    const bytes = fromBase44(text);
+    if (!bytes || bytes.length <= WIRE_HEADER_BYTES + WIRE_CRC_BYTES || bytes[0] !== WIRE_VERSION) return null;
+    const body = bytes.subarray(0, bytes.length - WIRE_CRC_BYTES);
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (v.getUint32(body.length) !== crc(body)) return null;
+    const k = v.getUint16(5);
+    if (k < 1) return null;
+    return {
+      id: v.getUint32(1),
+      k,
+      n: v.getUint16(7),
+      len: v.getUint32(9),
+      chunk: body.slice(WIRE_HEADER_BYTES)
+    };
   }
 
   // src/haunt.ts
@@ -233,53 +280,58 @@
     if (typeof t !== "string" || t.length > 128) throw new HauntError("haunt header has a bad mime type");
     return { name: n, mime: t, bytes: blob.slice(headerStart + headerLen) };
   }
-  function encodeHauntFile(file, maxPayloadBytes, msgId) {
+  function defaultRepair(k) {
+    return Math.max(4, Math.ceil(k / 2));
+  }
+  var idFromString = (s) => parseInt(crc32Hex(new TextEncoder().encode(s)), 16) >>> 0;
+  function encodeHauntFile(file, maxPayloadBytes, msgId, repair = 0) {
     if (!Number.isInteger(maxPayloadBytes) || maxPayloadBytes < MIN_PAYLOAD_BYTES) {
       throw new HauntError(`maxPayloadBytes must be an integer >= ${MIN_PAYLOAD_BYTES}`);
     }
-    const id = msgId ?? newMsgId();
-    const frames = frame(packHauntFile(file), maxPayloadBytes, id);
-    return framesToQrPayloads(frames);
+    if (!Number.isInteger(repair) || repair < 0) throw new HauntError("repair must be a non-negative integer");
+    const blob = packHauntFile(file);
+    const id = idFromString(msgId ?? newMsgId());
+    const chunks = chunkBlob(blob, maxPayloadBytes);
+    if (chunks.length + repair > 65535) throw new HauntError("too many spells for one transfer");
+    const out = [];
+    for (let n = 0; n < chunks.length + repair; n++) {
+      out.push(encodeDroplet({ id, k: chunks.length, n, len: blob.length, chunk: makeDroplet(chunks, id, n) }));
+    }
+    return out;
   }
-  function countHauntFrames(file, maxPayloadBytes) {
-    return Math.max(1, Math.ceil(packHauntFile(file).length / maxPayloadBytes));
+  function countHauntFrames(file, maxPayloadBytes, repair = 0) {
+    return Math.max(1, Math.ceil(packHauntFile(file).length / maxPayloadBytes)) + repair;
   }
+  var MAX_IN_FLIGHT = 4;
   var HauntReceiver = class {
-    re = new Reassembler();
-    seen = /* @__PURE__ */ new Map();
+    transfers = /* @__PURE__ */ new Map();
     addPayload(text) {
-      let f;
-      try {
-        f = qrPayloadToFrame(text);
-      } catch (e) {
-        if (e instanceof QrPayloadError) return null;
-        throw e;
+      const d = decodeDroplet(text);
+      if (!d) return null;
+      let t = this.transfers.get(d.id);
+      if (!t) {
+        if (this.transfers.size >= MAX_IN_FLIGHT) this.transfers.delete(this.transfers.keys().next().value);
+        t = { dec: new FountainDecoder(d.k, d.chunk.length, d.id), len: d.len };
+        this.transfers.set(d.id, t);
       }
-      const blob = this.re.add(f);
-      if (blob === null) {
-        let rec = this.seen.get(f.msgId);
-        if (!rec) {
-          rec = { total: f.total, idx: /* @__PURE__ */ new Set() };
-          this.seen.set(f.msgId, rec);
-        }
-        rec.idx.add(f.index);
-        return null;
+      if (t.dec.k !== d.k || t.dec.chunkBytes !== d.chunk.length || t.len !== d.len || d.len > d.k * d.chunk.length) {
+        throw new HauntError("conflicting haunt frames for the same transfer");
       }
-      this.seen.delete(f.msgId);
-      return unpackHauntFile(blob);
+      if (!t.dec.add(d.n, d.chunk)) return null;
+      this.transfers.delete(d.id);
+      return unpackHauntFile(t.dec.solve().subarray(0, t.len));
     }
     /** Best-effort progress of the most complete in-flight transfer, or null when idle. */
     progress() {
       let best = null;
-      for (const [msgId, rec] of this.seen) {
-        const cand = { msgId, received: rec.idx.size, total: rec.total };
+      for (const [id, t] of this.transfers) {
+        const cand = { msgId: String(id), received: t.dec.rank, total: t.dec.k };
         if (!best || cand.received / cand.total > best.received / best.total) best = cand;
       }
       return best;
     }
     reset() {
-      this.re = new Reassembler();
-      this.seen.clear();
+      this.transfers.clear();
     }
   };
 
@@ -288,11 +340,12 @@
     const g = globalThis;
     return typeof g.qrcode === "function" ? g.qrcode : null;
   }
+  var ALNUM = /^[0-9A-Z $%*+\-./:]+$/;
   function encodeQrMatrix(text, factory) {
     const make = factory ?? globalFactory();
     if (!make) throw new Error("qr-matrix: qrcode library not loaded (vendor/qrcode.js must load before the bundle)");
     const qr = make(0, "M");
-    qr.addData(text);
+    qr.addData(text, ALNUM.test(text) ? "Alphanumeric" : "Byte");
     qr.make();
     const n = qr.getModuleCount();
     const matrix = [];
@@ -467,7 +520,24 @@
     const g = globalThis;
     return typeof g.jsQR === "function" ? g.jsQR : null;
   }
-  var DECODE_OPTIONS = { inversionAttempts: "attemptBoth" };
+  var FAST_OPTIONS = { inversionAttempts: "dontInvert" };
+  var SLOW_OPTIONS = { inversionAttempts: "attemptBoth" };
+  var DECODE_OPTIONS = FAST_OPTIONS;
+  var INVERT_AFTER_MISSES = 12;
+  var ROI_MISSES_BEFORE_RESET = 3;
+  function computeRoi(loc, width, height, margin = 0.35) {
+    const xs = [loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomRightCorner.x, loc.bottomLeftCorner.x];
+    const ys = [loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomRightCorner.y, loc.bottomLeftCorner.y];
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const side = Math.min(
+      Math.min(width, height),
+      Math.ceil(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * (1 + 2 * margin))
+    );
+    const x = Math.max(0, Math.min(width - side, Math.round(cx - side / 2)));
+    const y = Math.max(0, Math.min(height - side, Math.round(cy - side / 2)));
+    return { x, y, w: side, h: side };
+  }
   var SCAN_MAX_DIM = 640;
   function computeFrameCrop(width, height, maxDim = SCAN_MAX_DIM) {
     const side = Math.min(width, height);
@@ -477,15 +547,17 @@
     const out = Math.max(1, Math.round(side * scale));
     return { sx, sy, sw: side, sh: side, outW: out, outH: out };
   }
-  function scanPixels(pixels, width, height, receiver, decode2) {
+  function scanPixels(pixels, width, height, receiver, decode2, scan) {
     const fn = decode2 ?? globalJsQr();
     if (!fn) throw new Error("haunt receive: jsQR library not loaded (vendor/jsQR.js must load before the bundle)");
     let hit;
     try {
-      hit = fn(pixels, width, height, DECODE_OPTIONS);
+      hit = fn(pixels, width, height, scan?.tryInverted ? SLOW_OPTIONS : DECODE_OPTIONS);
     } catch {
+      scan?.onLocation?.(null);
       return null;
     }
+    scan?.onLocation?.(hit?.location ?? null);
     if (!hit) return null;
     return receiver.addPayload(hit.data);
   }
@@ -494,7 +566,7 @@
     if (!fn) throw new Error("haunt receive: jsQR library not loaded (vendor/jsQR.js must load before the bundle)");
     let hit = null;
     try {
-      hit = fn(pixels, width, height, DECODE_OPTIONS);
+      hit = fn(pixels, width, height, SLOW_OPTIONS);
     } catch {
       hit = null;
     }
@@ -519,7 +591,7 @@
     return {
       stream,
       ctx,
-      grab() {
+      grab(roi) {
         const w = video.videoWidth;
         const h = video.videoHeight;
         if (w <= 0 || h <= 0) return null;
@@ -529,8 +601,9 @@
           scratch.height = crop.outH;
         }
         ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
-        const img = ctx.getImageData(0, 0, crop.outW, crop.outH);
-        return { data: img.data, width: crop.outW, height: crop.outH };
+        const r = roi && roi.x + roi.w <= crop.outW && roi.y + roi.h <= crop.outH ? roi : null;
+        const img = r ? ctx.getImageData(r.x, r.y, r.w, r.h) : ctx.getImageData(0, 0, crop.outW, crop.outH);
+        return { data: img.data, width: img.width, height: img.height, roi: r };
       },
       stop() {
         stream.getTracks().forEach((t) => t.stop());
@@ -539,32 +612,64 @@
     };
   }
   async function startHauntCamera(video, scratch, events, options) {
-    const pollMs = options?.pollMs ?? 100;
+    const pollMs = options?.pollMs ?? 40;
     const session = await openCameraSession(video, scratch, options?.facingMode ?? "environment");
     const receiver = options?.receiver ?? new HauntReceiver();
     let stopped = false;
+    let roi = null;
+    let misses = 0;
+    let timer = null;
     const poll = () => {
       if (stopped) return;
+      const started = performance.now();
       try {
-        const frame2 = session.grab();
-        if (!frame2) return;
-        const file = scanPixels(frame2.data, frame2.width, frame2.height, receiver);
-        if (file) {
-          events.onFile(file);
-          receiver.reset();
-        } else {
-          const p = receiver.progress();
-          if (p) events.onProgress?.(p.received, p.total);
+        const frame = session.grab(roi);
+        if (frame) {
+          const origin = frame.roi;
+          let full = { w: frame.width, h: frame.height };
+          if (origin) full = { w: scratch.width, h: scratch.height };
+          const file = scanPixels(frame.data, frame.width, frame.height, receiver, void 0, {
+            tryInverted: misses >= INVERT_AFTER_MISSES && misses % INVERT_AFTER_MISSES === 0,
+            onLocation: (loc) => {
+              if (!loc) {
+                misses++;
+                if (roi && misses % ROI_MISSES_BEFORE_RESET === 0) roi = null;
+                return;
+              }
+              misses = 0;
+              const ox = origin?.x ?? 0;
+              const oy = origin?.y ?? 0;
+              const shift = (p) => ({ x: p.x + ox, y: p.y + oy });
+              roi = computeRoi(
+                {
+                  topLeftCorner: shift(loc.topLeftCorner),
+                  topRightCorner: shift(loc.topRightCorner),
+                  bottomRightCorner: shift(loc.bottomRightCorner),
+                  bottomLeftCorner: shift(loc.bottomLeftCorner)
+                },
+                full.w,
+                full.h
+              );
+            }
+          });
+          if (file) {
+            events.onFile(file);
+            receiver.reset();
+          } else {
+            const p = receiver.progress();
+            if (p) events.onProgress?.(p.received, p.total);
+          }
         }
       } catch (e) {
         events.onError?.(e);
       }
+      if (!stopped) timer = setTimeout(poll, Math.max(0, pollMs - (performance.now() - started)));
     };
-    const timer = setInterval(poll, pollMs);
+    timer = setTimeout(poll, 0);
     return {
       stop: () => {
         stopped = true;
-        clearInterval(timer);
+        if (timer !== null) clearTimeout(timer);
         session.stop();
       }
     };
@@ -577,9 +682,9 @@
     const poll = () => {
       if (stopped) return;
       try {
-        const frame2 = session.grab();
-        if (!frame2) return;
-        events.onState(scanCalibrationPixels(frame2.data, frame2.width, frame2.height, tracker));
+        const frame = session.grab();
+        if (!frame) return;
+        events.onState(scanCalibrationPixels(frame.data, frame.width, frame.height, tracker));
       } catch (e) {
         events.onError?.(e);
       }
@@ -618,7 +723,7 @@
   }
 
   // src/main.ts
-  var CHUNK_OPTIONS = [320, 512, 768];
+  var CHUNK_OPTIONS = [240, 320, 420, 512];
   function el(id) {
     const node = document.getElementById(id);
     if (!node) throw new Error(`haunt ui: missing element #${id}`);
@@ -691,7 +796,7 @@
     for (const n of CHUNK_OPTIONS) {
       const o = document.createElement("option");
       o.value = String(n);
-      o.textContent = n === 320 ? "320 (reliable \u2014 start here)" : n === 512 ? "512 (balanced)" : "768 (dense, hard to catch)";
+      o.textContent = n === 240 ? "240 (biggest modules)" : n === 320 ? "320 (reliable \u2014 start here)" : n === 420 ? "420 (balanced)" : "512 (dense, needs a steady hand)";
       if (n === 320) o.selected = true;
       chunkSel.appendChild(o);
     }
@@ -717,10 +822,11 @@
         const buf = await f.arrayBuffer();
         const file = { name: f.name, mime: f.type, bytes: new Uint8Array(buf) };
         const chunk = Number(chunkSel.value);
-        payloads = encodeHauntFile(file, chunk);
         const frames = countHauntFrames(file, chunk);
+        const repair = defaultRepair(frames);
+        payloads = encodeHauntFile(file, chunk, void 0, repair);
         const loopSec = (frames * Number(speedSel.value) / 1e3).toFixed(1);
-        meta.textContent = `${file.name} \xB7 ${file.mime || "unknown type"} \xB7 ${humanBytes(file.bytes.length)} \u2192 ${frames} QR spell${frames === 1 ? "" : "s"} \xB7 ~${loopSec}s per loop`;
+        meta.textContent = `${file.name} \xB7 ${file.mime || "unknown type"} \xB7 ${humanBytes(file.bytes.length)} \u2192 ${frames} QR spell${frames === 1 ? "" : "s"} (+${repair} repair) \xB7 ~${loopSec}s to catch`;
         pasteOut.value = payloads.join("\n");
         startLoop();
       } catch (e) {

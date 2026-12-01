@@ -11,14 +11,17 @@
  * testable without a camera.
  *
  * Catchability (why this file polls the way it does):
- * - Poll FAST (100 ms default) against a sender flipping every 250–500 ms.
- *   Polling at the same period as the flip aliases: the camera phase-locks
- *   onto mid-flip blended frames and systematically misses spells.
+ * - Poll FAST (self-rescheduling, 40 ms minimum gap) against a sender
+ *   flipping every 125–500 ms. Polling at the same period as the flip
+ *   aliases: the camera phase-locks onto mid-flip blended frames and
+ *   systematically misses spells. Decode time itself jitters the period.
+ * - After a hit, decode only a region around the code (`computeRoi`), which
+ *   is proportionally cheaper; fall back to the whole frame after misses.
  * - Decode a CENTRE-CROPPED, DOWNSCALED frame (max 640 px), never the raw
  *   1080p feed: jsQR on full-res frames is slow enough to collapse the
  *   effective sample rate, and the spell is centred by design anyway.
- * - `inversionAttempts: "attemptBoth"` so inverted/glare-flipped codes
- *   still decode.
+ * - Inverted reads are tried only after a run of misses: the sender is
+ *   always black-on-white, and the inverted pass makes every miss slower.
  */
 import { HauntReceiver, type HauntFile } from "./haunt.js";
 import {
@@ -49,7 +52,42 @@ function globalJsQr(): JsQrDecode | null {
   return typeof g.jsQR === "function" ? g.jsQR : null;
 }
 
-const DECODE_OPTIONS: JsQrOptions = { inversionAttempts: "attemptBoth" };
+/** The sender always paints black-on-white, so the fast path skips the inverted pass (a miss costs ~40% less). */
+const FAST_OPTIONS: JsQrOptions = { inversionAttempts: "dontInvert" };
+const SLOW_OPTIONS: JsQrOptions = { inversionAttempts: "attemptBoth" };
+const DECODE_OPTIONS = FAST_OPTIONS;
+
+/** After this many consecutive misses, try an inverted/glare-flipped read before giving up on the frame. */
+export const INVERT_AFTER_MISSES = 12;
+/** After this many consecutive misses, drop the zoomed-in region and search the whole frame again. */
+export const ROI_MISSES_BEFORE_RESET = 3;
+
+export interface Roi {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Square region of interest around a decoded code (in the coordinates of the
+ * frame it was found in), grown by `margin` per side and clamped to the
+ * frame. Decoding only this region makes the next jsQR pass proportionally
+ * cheaper, which is what lets a slow phone sample the loop more often.
+ */
+export function computeRoi(loc: QrCorners, width: number, height: number, margin = 0.35): Roi {
+  const xs = [loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomRightCorner.x, loc.bottomLeftCorner.x];
+  const ys = [loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomRightCorner.y, loc.bottomLeftCorner.y];
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const side = Math.min(
+    Math.min(width, height),
+    Math.ceil(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * (1 + 2 * margin)),
+  );
+  const x = Math.max(0, Math.min(width - side, Math.round(cx - side / 2)));
+  const y = Math.max(0, Math.min(height - side, Math.round(cy - side / 2)));
+  return { x, y, w: side, h: side };
+}
 
 /** Longest edge (px) of the frame handed to jsQR. */
 export const SCAN_MAX_DIM = 640;
@@ -99,15 +137,18 @@ export function scanPixels(
   height: number,
   receiver: HauntReceiver,
   decode?: JsQrDecode,
+  scan?: { tryInverted?: boolean; onLocation?: (loc: QrCorners | null) => void },
 ): HauntFile | null {
   const fn = decode ?? globalJsQr();
   if (!fn) throw new Error("haunt receive: jsQR library not loaded (vendor/jsQR.js must load before the bundle)");
   let hit: JsQrResult | null;
   try {
-    hit = fn(pixels, width, height, DECODE_OPTIONS);
+    hit = fn(pixels, width, height, scan?.tryInverted ? SLOW_OPTIONS : DECODE_OPTIONS);
   } catch {
+    scan?.onLocation?.(null);
     return null; // detector hiccup; next poll retries
   }
+  scan?.onLocation?.(hit?.location ?? null);
   if (!hit) return null;
   return receiver.addPayload(hit.data);
 }
@@ -130,7 +171,7 @@ export function scanCalibrationPixels(
   if (!fn) throw new Error("haunt receive: jsQR library not loaded (vendor/jsQR.js must load before the bundle)");
   let hit: JsQrResult | null = null;
   try {
-    hit = fn(pixels, width, height, DECODE_OPTIONS);
+    hit = fn(pixels, width, height, SLOW_OPTIONS);
   } catch {
     hit = null; // detector hiccup counts as a miss
   }
@@ -144,7 +185,7 @@ export interface HauntCameraHandle {
 interface CameraSession {
   stream: MediaStream;
   ctx: CanvasRenderingContext2D;
-  grab(): { data: Uint8ClampedArray; width: number; height: number } | null;
+  grab(roi?: Roi | null): { data: Uint8ClampedArray; width: number; height: number; roi: Roi | null } | null;
   stop(): void;
 }
 
@@ -171,7 +212,7 @@ async function openCameraSession(
   return {
     stream,
     ctx,
-    grab() {
+    grab(roi) {
       const w = video.videoWidth;
       const h = video.videoHeight;
       if (w <= 0 || h <= 0) return null;
@@ -181,8 +222,9 @@ async function openCameraSession(
         scratch.height = crop.outH;
       }
       ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
-      const img = ctx.getImageData(0, 0, crop.outW, crop.outH);
-      return { data: img.data, width: crop.outW, height: crop.outH };
+      const r = roi && roi.x + roi.w <= crop.outW && roi.y + roi.h <= crop.outH ? roi : null;
+      const img = r ? ctx.getImageData(r.x, r.y, r.w, r.h) : ctx.getImageData(0, 0, crop.outW, crop.outH);
+      return { data: img.data, width: img.width, height: img.height, roi: r };
     },
     stop() {
       stream.getTracks().forEach((t) => t.stop());
@@ -203,32 +245,66 @@ export async function startHauntCamera(
   events: HauntReceiveEvents,
   options?: { pollMs?: number; facingMode?: string; receiver?: HauntReceiver },
 ): Promise<HauntCameraHandle> {
-  const pollMs = options?.pollMs ?? 100;
+  // Minimum gap between decodes. The loop reschedules itself AFTER each decode
+  // finishes, so a slow phone never queues overlapping jsQR passes.
+  const pollMs = options?.pollMs ?? 40;
   const session = await openCameraSession(video, scratch, options?.facingMode ?? "environment");
   const receiver = options?.receiver ?? new HauntReceiver();
   let stopped = false;
+  let roi: Roi | null = null;
+  let misses = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
   const poll = () => {
     if (stopped) return;
+    const started = performance.now();
     try {
-      const frame = session.grab();
-      if (!frame) return;
-      const file = scanPixels(frame.data, frame.width, frame.height, receiver);
-      if (file) {
-        events.onFile(file);
-        receiver.reset();
-      } else {
-        const p = receiver.progress();
-        if (p) events.onProgress?.(p.received, p.total);
+      const frame = session.grab(roi);
+      if (frame) {
+        const origin = frame.roi;
+        let full = { w: frame.width, h: frame.height };
+        if (origin) full = { w: scratch.width, h: scratch.height };
+        const file = scanPixels(frame.data, frame.width, frame.height, receiver, undefined, {
+          tryInverted: misses >= INVERT_AFTER_MISSES && misses % INVERT_AFTER_MISSES === 0,
+          onLocation: (loc) => {
+            if (!loc) {
+              misses++;
+              if (roi && misses % ROI_MISSES_BEFORE_RESET === 0) roi = null;
+              return;
+            }
+            misses = 0;
+            const ox = origin?.x ?? 0;
+            const oy = origin?.y ?? 0;
+            const shift = (p: { x: number; y: number }) => ({ x: p.x + ox, y: p.y + oy });
+            roi = computeRoi(
+              {
+                topLeftCorner: shift(loc.topLeftCorner),
+                topRightCorner: shift(loc.topRightCorner),
+                bottomRightCorner: shift(loc.bottomRightCorner),
+                bottomLeftCorner: shift(loc.bottomLeftCorner),
+              },
+              full.w,
+              full.h,
+            );
+          },
+        });
+        if (file) {
+          events.onFile(file);
+          receiver.reset();
+        } else {
+          const p = receiver.progress();
+          if (p) events.onProgress?.(p.received, p.total);
+        }
       }
     } catch (e) {
       events.onError?.(e);
     }
+    if (!stopped) timer = setTimeout(poll, Math.max(0, pollMs - (performance.now() - started)));
   };
-  const timer = setInterval(poll, pollMs);
+  timer = setTimeout(poll, 0);
   return {
     stop: () => {
       stopped = true;
-      clearInterval(timer);
+      if (timer !== null) clearTimeout(timer);
       session.stop();
     },
   };

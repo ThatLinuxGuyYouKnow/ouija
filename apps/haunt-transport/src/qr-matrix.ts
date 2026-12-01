@@ -12,7 +12,7 @@
  */
 
 export interface QrInstance {
-  addData(text: string): void;
+  addData(text: string, mode?: string): void;
   make(): void;
   getModuleCount(): number;
   isDark(row: number, col: number): boolean;
@@ -25,6 +25,8 @@ function globalFactory(): QrFactory | null {
   return typeof g.qrcode === "function" ? g.qrcode : null;
 }
 
+const ALNUM = /^[0-9A-Z $%*+\-./:]+$/;
+
 /**
  * Renders one QR payload string to a dark-module matrix (true = dark).
  * `typeNumber 0` lets the library pick the smallest QR version that fits;
@@ -34,7 +36,8 @@ export function encodeQrMatrix(text: string, factory?: QrFactory): boolean[][] {
   const make = factory ?? globalFactory();
   if (!make) throw new Error("qr-matrix: qrcode library not loaded (vendor/qrcode.js must load before the bundle)");
   const qr = make(0, "M");
-  qr.addData(text);
+  // Alphanumeric mode (5.5 bits/char vs 8) when the text allows it: haunt droplets always do.
+  qr.addData(text, ALNUM.test(text) ? "Alphanumeric" : "Byte");
   qr.make();
   const n = qr.getModuleCount();
   const matrix: boolean[][] = [];

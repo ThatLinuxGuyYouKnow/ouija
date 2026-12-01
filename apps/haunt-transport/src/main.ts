@@ -3,13 +3,13 @@
  * No network calls anywhere: file bytes never leave the device except
  * through the animated QR on the send canvas.
  */
-import { countHauntFrames, encodeHauntFile, HauntReceiver, type HauntFile } from "./haunt.js";
+import { countHauntFrames, defaultRepair, encodeHauntFile, HauntReceiver, type HauntFile } from "./haunt.js";
 import { paintCalibrationQr, startHauntSend, type HauntSendHandle } from "./send.js";
 import type { QrCanvas } from "@ouija/transports";
 import { addPastedPayloads, startHauntCamera, startHauntCalibration, type HauntCameraHandle } from "./receive.js";
 import { CALIBRATION_MESSAGES, type CalibrationState } from "./calibration.js";
 
-const CHUNK_OPTIONS = [320, 512, 768];
+const CHUNK_OPTIONS = [240, 320, 420, 512];
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -96,7 +96,8 @@ function initSend(): void {
   for (const n of CHUNK_OPTIONS) {
     const o = document.createElement("option");
     o.value = String(n);
-    o.textContent = n === 320 ? "320 (reliable — start here)" : n === 512 ? "512 (balanced)" : "768 (dense, hard to catch)";
+    o.textContent =
+      n === 240 ? "240 (biggest modules)" : n === 320 ? "320 (reliable — start here)" : n === 420 ? "420 (balanced)" : "512 (dense, needs a steady hand)";
     if (n === 320) o.selected = true;
     chunkSel.appendChild(o);
   }
@@ -126,12 +127,14 @@ function initSend(): void {
       const buf = await f.arrayBuffer();
       const file: HauntFile = { name: f.name, mime: f.type, bytes: new Uint8Array(buf) };
       const chunk = Number(chunkSel.value);
-      payloads = encodeHauntFile(file, chunk);
       const frames = countHauntFrames(file, chunk);
+      const repair = defaultRepair(frames);
+      payloads = encodeHauntFile(file, chunk, undefined, repair);
+      // A receiver needs about `frames` spells in total, whatever it misses, so that is the transfer time.
       const loopSec = ((frames * Number(speedSel.value)) / 1000).toFixed(1);
       meta.textContent =
         `${file.name} · ${file.mime || "unknown type"} · ${humanBytes(file.bytes.length)} → ` +
-        `${frames} QR spell${frames === 1 ? "" : "s"} · ~${loopSec}s per loop`;
+        `${frames} QR spell${frames === 1 ? "" : "s"} (+${repair} repair) · ~${loopSec}s to catch`;
       pasteOut.value = payloads.join("\n");
       startLoop();
     } catch (e) {
