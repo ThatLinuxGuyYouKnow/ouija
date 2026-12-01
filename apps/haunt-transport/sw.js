@@ -23,6 +23,9 @@ const CORE_ASSETS = [
   "./manifest.webmanifest",
   "./vendor/qrcode.js",
   "./vendor/jsQR.js",
+  "./fonts/creepster.ttf",
+  "./fonts/cinzel-700.ttf",
+  "./fonts/spacemono-400.ttf",
   "./build/haunt-bundle.43248e27.js", // HAUNT-BUNDLE: rewritten by build.mjs
 ];
 

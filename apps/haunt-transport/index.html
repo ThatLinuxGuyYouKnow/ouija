@@ -5,34 +5,66 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Haunt Transport — offline multimedia via animated Halloween QR</title>
   <meta name="description" content="Send images, audio and video device-to-device over looping animated QR. Fully offline. Built on the Ouija skeleton, which is never modified." />
-  <meta name="theme-color" content="#14091f" />
+  <meta name="theme-color" content="#0b0610" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header class="masthead">
-    <div class="pumpkin" aria-hidden="true">
-      <svg viewBox="0 0 64 64" width="52" height="52">
-        <path d="M32 8c-2 0-3 2-3 4 0 0-14-3-20 8C4 29 8 49 20 54c4 2 8 1 12 1s8 1 12-1c12-5 16-25 11-34-6-11-20-8-20-8 0-2-1-4-3-4z" fill="#ff7b1c"/>
-        <rect x="29" y="2" width="6" height="8" rx="2" fill="#3d7a34"/>
-        <path d="M22 30l4-6 4 6zM28 38l4-6 4 6zM20 44l5-3 3 4 3-4 5 3-3 8H23z" fill="#1a0b2e"/>
-        <circle cx="22" cy="26" r="2.4" fill="#ffd23f"/>
-        <circle cx="42" cy="26" r="2.4" fill="#ffd23f"/>
-      </svg>
+  <div class="page">
+  <header class="hero">
+    <svg class="sky" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="moonG" cx="38%" cy="32%" r="75%">
+          <stop offset="0" stop-color="#fff3dc"/><stop offset=".6" stop-color="#e9b08a"/><stop offset="1" stop-color="#9a3b4a"/>
+        </radialGradient>
+        <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8b0d1f" stop-opacity="0"/><stop offset="1" stop-color="#8b0d1f" stop-opacity=".45"/>
+        </linearGradient>
+      </defs>
+      <circle cx="930" cy="110" r="150" fill="#b3122a" opacity=".12"/>
+      <circle cx="930" cy="110" r="78" fill="url(#moonG)"/>
+      <g fill="#0b0610" opacity=".92">
+        <!-- Dracula's castle: towers, spires, crenellations -->
+        <path d="M640 360V250l14-10v-52l-10-4 26-64 26 64-10 4v52l14 10v110z"/>
+        <path d="M740 360V230h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v130z"/>
+        <path d="M790 230v-120l-12-6 34-92 34 92-12 6v120z"/>
+        <path d="M860 360V200l12-8v-70l-9-4 24-62 24 62-9 4v70l12 8v160z"/>
+        <path d="M940 360V250h12v-12h10v12h12v-12h10v12h12v130z"/>
+        <path d="M1010 360V210l12-8v-44l-8-4 22-52 22 52-8 4v44l12 8v150z"/>
+        <path d="M1080 360V270h12v-10h10v10h12v-10h10v10h12v100z"/>
+        <path d="M560 360V290h10v-10h10v10h10v-10h10v10h10v70z"/>
+        <path d="M0 360V300q60-22 120-6t140-10 150 16 150-8v68z"/>
+      </g>
+      <g fill="#ffd27a" opacity=".85">
+        <rect x="806" y="140" width="9" height="16" rx="4"/>
+        <rect x="878" y="150" width="8" height="15" rx="4"/>
+        <rect x="1030" y="190" width="8" height="14" rx="4"/>
+        <rect x="662" y="206" width="8" height="14" rx="4"/>
+        <rect x="778" y="260" width="9" height="16" rx="4"/>
+      </g>
+      <rect y="250" width="1200" height="110" fill="url(#mist)"/>
+      <g fill="#0b0610" class="bats">
+        <path class="bat b1" d="M0 0q10-12 22 0q12-12 22 0q-4 4-8 3-6 8-14 8t-14-8q-4 1-8-3z" transform="translate(500 70)"/>
+        <path class="bat b2" d="M0 0q10-12 22 0q12-12 22 0q-4 4-8 3-6 8-14 8t-14-8q-4 1-8-3z" transform="translate(600 130) scale(.7)"/>
+        <path class="bat b3" d="M0 0q10-12 22 0q12-12 22 0q-4 4-8 3-6 8-14 8t-14-8q-4 1-8-3z" transform="translate(1100 60) scale(1.2)"/>
+      </g>
+    </svg>
+    <div class="hero-copy">
+      <p class="eyebrow">Castle Ouija &middot; <span class="offline-badge">100% OFFLINE</span></p>
+      <h1><span class="fang-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="40" height="40"><path d="M6 10c6 4 12 6 18 6s12-2 18-6c0 10-3 18-8 22l-3 10-4-12h-6l-4 12-3-10C9 28 6 20 6 10z" fill="#f4ece0"/><path d="M15 22l3 14 3-14zm12 0l3 14 3-14z" fill="#f4ece0" stroke="#b3122a" stroke-width="1.2"/><circle cx="18" cy="37" r="1.6" fill="#c1121f"/><circle cx="30" cy="37" r="1.6" fill="#c1121f"/></svg>
+      </span>Haunt <span>Transport</span></h1>
+      <p class="tagline">Multimedia, smuggled by bats. Send files to another device over
+        <strong>looping animated QR</strong>. No Wi-Fi, no Bluetooth, no server.</p>
     </div>
-    <div>
-      <h1>Haunt Transport</h1>
-      <p class="tagline">Multimedia, smuggled by ghosts. Send files to another device over
-        <strong>looping animated QR</strong> — no Wi-Fi, no Bluetooth, no server.
-        <span class="offline-badge">100% OFFLINE</span></p>
-    </div>
+    <div class="drips" aria-hidden="true"></div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Transport mode">
-    <button id="tab-send" class="active" role="tab" aria-selected="true">Send a haunting</button>
-    <button id="tab-receive" role="tab" aria-selected="false">Receive a haunting</button>
+    <button id="tab-send" class="active" role="tab" aria-selected="true"><span class="ico" aria-hidden="true">🦇</span><span>Send a haunting</span></button>
+    <button id="tab-receive" role="tab" aria-selected="false"><span class="ico" aria-hidden="true">👁</span><span>Receive a haunting</span></button>
   </nav>
 
   <div id="update-banner" class="update-banner" hidden>
@@ -41,9 +73,9 @@
   </div>
 
   <!-- ============ SEND ============ -->
-  <section id="view-send" aria-label="Send mode">
+  <section id="view-send" class="view" aria-label="Send mode">
     <div class="card">
-      <h2>1 · Pick a file to haunt</h2>
+      <h2><i>I</i>Pick a file to haunt</h2>
       <p class="hint">Images, audio, video — anything up to ~200&nbsp;KB flies best.
         Bigger files mean longer loops (this is a candle-lit channel, not fiber).</p>
       <input id="file-input" type="file" accept="image/*,audio/*,video/*,.gif,.webp,.png,.jpg,.jpeg,.mp3,.wav,.ogg,.mp4,.webm" />
@@ -70,8 +102,8 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>2 · Point the other device at this spell</h2>
+    <div class="card card-stage">
+      <h2><i>II</i>Point the other device at this spell</h2>
       <div class="qr-stage">
         <canvas id="send-canvas" width="360" height="360" aria-label="Animated haunted QR code"></canvas>
       </div>
@@ -93,7 +125,7 @@
     </div>
 
     <div class="card">
-      <h2>3 · No camera? Copy the spell-scroll instead</h2>
+      <h2><i>III</i>No camera? Copy the spell-scroll</h2>
       <p class="hint">Same transfer, written out line-by-line for paste mode on the
         receiving side. Still zero network — sneakernet counts as offline.</p>
       <textarea id="send-payloads" rows="6" readonly placeholder="Payload lines appear here once a file is loaded…"></textarea>
@@ -101,9 +133,9 @@
   </section>
 
   <!-- ============ RECEIVE ============ -->
-  <section id="view-receive" aria-label="Receive mode" hidden>
-    <div class="card">
-      <h2>1 · Open the spirit eye (camera)</h2>
+  <section id="view-receive" class="view" aria-label="Receive mode" hidden>
+    <div class="card card-stage">
+      <h2><i>I</i>Open the spirit eye (camera)</h2>
       <p class="hint">Needs <code>localhost</code> or <code>https</code> for camera access —
         still fully offline, the browser just demands a secure context.
         Serving this folder with <code>python3 -m http.server</code> is enough.</p>
@@ -135,7 +167,7 @@
     </div>
 
     <div class="card">
-      <h2>2 · …or paste a spell-scroll</h2>
+      <h2><i>II</i>…or paste a spell-scroll</h2>
       <p class="hint">Paste the <code>OUIJA-QR…</code> lines from the sender, in any order —
         duplicates welcome. The skeleton's reassembler tolerates it all.</p>
       <textarea id="paste-box" rows="6" placeholder="OUIJA-QR.…&#10;OUIJA-QR.…"></textarea>
@@ -147,7 +179,7 @@
     </div>
 
     <div class="card">
-      <h2>3 · The captured spirit</h2>
+      <h2><i>III</i>The captured spirit</h2>
       <p id="result-name" class="meta">Nothing caught yet.</p>
       <p id="result-meta" class="meta"></p>
       <div id="result-preview"></div>
@@ -156,11 +188,13 @@
   </section>
 
   <footer>
+    <p class="foot-fangs" aria-hidden="true">🦇 ☾ 🦇</p>
     <p>Built <em>on top of</em> the Ouija skeleton (<code>frame</code> /
       <code>Reassembler</code> / <code>framesToQrPayloads</code> /
       <code>qrPayloadToFrame</code>) — the skeleton
       itself is byte-for-byte untouched. Every byte below travels by light alone.</p>
   </footer>
+  </div>
 
   <script src="./vendor/qrcode.js"></script>
   <script src="./vendor/jsQR.js"></script>
