@@ -77,7 +77,7 @@ for (const f of readdirSync(buildDir)) {
 const htmlPath = join(here, "index.html");
 const html = readFileSync(htmlPath, "utf8");
 const next = html.replace(/(\.\/build\/haunt-bundle\.)[0-9a-f]{8}(\.js)|(\.\/build\/haunt-bundle)(\.js)/, `./build/${fileName}`);
-if (next === html || !next.includes(fileName)) throw new Error("could not rewrite bundle script tag in index.html");
+if (!next.includes(fileName)) throw new Error("could not rewrite bundle script tag in index.html");
 writeFileSync(htmlPath, next);
 
 // Stamp the service worker so its bytes change with every real release.
