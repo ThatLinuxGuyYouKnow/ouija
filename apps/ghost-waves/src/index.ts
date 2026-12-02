@@ -6,3 +6,4 @@ export * from "./match/derive.js";
 export * from "./exchange.js";
 export * from "./match/seal.js";
 export * from "./ui/index.js";
+export * from "./app/model.js";
