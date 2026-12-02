@@ -6,6 +6,7 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
+    "build": "node ./build.mjs",
     "test": "vitest run --root ../.. apps/ghost-waves/test"
   },
   "dependencies": {

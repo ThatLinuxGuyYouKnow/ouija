@@ -11,7 +11,7 @@ Each task ships with `test/slice-NN-*.test.ts` that also re-tests slices 1..N-1 
 - [x] 8. Canvas renderer and input capture, with a headless render of `replay` frames. Test with a fake canvas context for draw calls; no logic in the renderer.
 - [x] 9. Ghost replay overlay: derive ghost positions per tick from a signed run. Test that ghost frames equal the sim's frames for the same inputs.
 - [x] 10. UI screens (home, play, send, result) with evidence panel and the "CHEATER" screen. Playwright or headless-Chromium smoke test of a two-device match with a forged token.
-- [ ] 11. README and honest-limits copy, build script, service worker for offline play.
+- [x] 11. README and honest-limits copy, build script, service worker for offline play.
 
 ## Later (separate spec)
 Live QR cannon mode on top of `haunt-transport`: shots as QR frames, missed frames as missed shots.

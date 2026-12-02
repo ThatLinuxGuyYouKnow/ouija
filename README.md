@@ -12,6 +12,7 @@ Tamper-evident, offline-first shared state. Two devices sync over zero-server ch
 | `packages/transports` | Token, QR, LAN adapters behind one `Transport` interface |
 | `apps/ledger` | App 1: zero-trust micro-merchant ledger (claims + acknowledgements) |
 | `apps/incident` | App 2: air-gapped incident chain-of-custody |
+| `apps/ghost-waves` | Demo: asynchronous space-invaders duel played over copy/paste tokens |
 | `.kiro/` | Specs, steering and hooks used to build this |
 
 ## What Ouija guarantees

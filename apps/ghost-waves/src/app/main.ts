@@ -82,6 +82,9 @@ function go(s: Screen, msg = ""): void {
   screen = s;
   notice = msg;
   render();
+
+// Offline play. Service workers need https or localhost, so this quietly does nothing from file://.
+if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => undefined);
 }
 
 function newMatch(rounds: number): void {
@@ -298,3 +301,6 @@ if (known.length) {
   screen = "result";
 }
 render();
+
+// Offline play. Service workers need https or localhost, so this quietly does nothing from file://.
+if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => undefined);

@@ -4,4 +4,3 @@ coverage/
 *.log
 .DS_Store
 # NOTE: never ignore .kiro/ (required for hackathon submission)
-apps/ghost-waves/build/
