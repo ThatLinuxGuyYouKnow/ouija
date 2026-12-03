@@ -8,13 +8,13 @@ import { decodeToken, encodeToken, fullMessage } from "@ouija/sync";
 import { deriveMatch, MatchError } from "../match/derive.js";
 import { appendMatch, appendRun, runBodyFor } from "../match/entries.js";
 import { sealMatch } from "../match/seal.js";
-import { exportToken, importToken, ExchangeError } from "../exchange.js";
+import { exportToken, importToken, tokenFromHash, tokenLink, ExchangeError } from "../exchange.js";
 import { FIRE, LEFT, RIGHT } from "../sim/inputs.js";
 import { H, PLAYING, W, initialState, step, type State } from "../sim/sim.js";
 import { InputRecorder, keyBit } from "../ui/input.js";
 import { drawFrame, type CanvasLike } from "../ui/render.js";
 import { drawGhost, ghostAt, pickGhost, type Ghost } from "../ui/ghost.js";
-import { matchIds, opponentHead, resultModel, short, type ResultModel } from "./model.js";
+import { describeArrival, matchIds, opponentHead, resultModel, short, type ResultModel } from "./model.js";
 
 type Screen = "home" | "result" | "send" | "play";
 
@@ -96,12 +96,14 @@ function newMatch(rounds: number): void {
 
 function doImport(text: string): void {
   try {
+    const before = store;
     const r = importToken(store, text);
     setStore(r.store);
     const ids = matchIds(store);
-    if (!matchId || !ids.includes(matchId)) matchId = ids[0] ?? null;
+    if (!matchId || !ids.includes(matchId)) matchId = ids.find((id) => !matchIds(before).includes(id)) ?? ids[0] ?? null;
     const bad = r.rejected.length ? ` ${r.rejected.length} entries were refused.` : "";
-    go(matchId ? "result" : "home", `Imported ${r.added.length} new entries.${bad}`);
+    const what = matchId && r.added.length ? describeArrival(before, store, matchId, me.id) : "Nothing new in that token.";
+    go(matchId ? "result" : "home", `${what}${bad}`);
   } catch (e) {
     go(screen, e instanceof ExchangeError ? `Could not import: ${e.message}` : "Could not import that text.");
   }
@@ -254,11 +256,16 @@ function sendScreen(): HTMLElement {
   const token = exportToken(store, me.id);
   const ta = h("textarea", { "data-testid": "token", readonly: "", rows: "6", spellcheck: "false" });
   ta.value = token;
+  const link = tokenLink(location.href, token);
   const copy = button("Copy", "copy", () => {
     ta.select();
     void navigator.clipboard?.writeText(token).catch(() => undefined);
   });
-  return h("div", {}, h("div", { class: "box" }, h("h3", {}, "Your token"), h("p", { class: "dim" }, `${token.length} characters. It holds every entry you have signed. Send it by any channel.`), ta, copy), importBox());
+  // A link opens the app and imports the token in one tap, so the opponent skips copy and paste.
+  const copyLink = button("Copy link", "copy-link", () => void navigator.clipboard?.writeText(link).catch(() => undefined));
+  const row = h("div", { class: "row" }, copy, copyLink);
+  if (typeof navigator.share === "function") row.append(button("Share", "share", () => void navigator.share({ title: "Ghost Waves", url: link }).catch(() => undefined)));
+  return h("div", {}, h("div", { class: "box" }, h("h3", {}, "Your token"), h("p", { class: "dim" }, `${token.length} characters. It holds every entry you have signed. Send the token or the link by any channel.`), ta, row), importBox());
 }
 
 function playScreen(): HTMLElement {
@@ -301,6 +308,13 @@ if (known.length) {
   screen = "result";
 }
 render();
+
+// Opened from a shared link: import its token, then drop the fragment so a reload does not repeat it.
+const linked = tokenFromHash(location.hash);
+if (linked) {
+  history.replaceState(null, "", location.pathname + location.search);
+  doImport(linked);
+}
 
 // Offline play. Service workers need https or localhost, so this quietly does nothing from file://.
 if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => undefined);

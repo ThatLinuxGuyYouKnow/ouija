@@ -148,3 +148,40 @@ export function opponentHead(store: Store, view: MatchView, me: Hex): Record<Hex
   const head = opp ? headOf(store, opp) : undefined;
   return head && opp ? { [opp]: head.id } : undefined;
 }
+
+/**
+ * One plain sentence about what an import changed in `matchId`, from `me`'s point of view,
+ * so the player does not have to compare score tables to see what arrived.
+ */
+export function describeArrival(before: Store, after: Store, matchId: Hex, me: Hex): string {
+  let b: MatchView | null = null;
+  try {
+    b = deriveMatch(before, matchId);
+  } catch {
+    /* match was not in the store before */
+  }
+  let a: MatchView;
+  try {
+    a = deriveMatch(after, matchId);
+  } catch {
+    return "Nothing new for this match.";
+  }
+  const parts: string[] = [];
+  const slot = me === a.host ? 0 : 1;
+  const other = 1 - slot;
+  if (!b) parts.push("Match joined.");
+  for (let r = 0; r < a.scores.length; r++) {
+    const now = a.scores[r]![other];
+    if (now !== null && now !== undefined && b?.scores[r]?.[other] == null) parts.push(`Opponent's round ${r + 1} run arrived: ${now} points.`);
+  }
+  if (b && a.seals[other] && !b.seals[other]) parts.push("Opponent sealed the match.");
+  if (!parts.length) return "Nothing new for this match. You may already have this token.";
+  const n = nextAction(a, me);
+  parts.push(
+    n.kind === "play" ? `Your move: play round ${n.round + 1}.`
+    : n.kind === "wait" ? `Round ${n.round + 1}: waiting for your opponent.`
+    : n.kind === "seal" ? "Seal the match."
+    : "",
+  );
+  return parts.filter(Boolean).join(" ");
+}

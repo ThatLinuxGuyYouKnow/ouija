@@ -94,3 +94,16 @@ export class ChunkImporter {
     return msg ? importMessage(store, msg, cache) : null;
   }
 }
+
+const LINK_KEY = "t=";
+
+/** A link that carries `token` in its fragment, so opening it imports the token. Fragments are never sent to a server. */
+export function tokenLink(base: string, token: string): string {
+  return `${base.split("#")[0]}#${LINK_KEY}${token}`;
+}
+
+/** The token in a link fragment (`#t=...`), or null. Does not validate the token. */
+export function tokenFromHash(hash: string): string | null {
+  const h = hash.startsWith("#") ? hash.slice(1) : hash;
+  return h.startsWith(LINK_KEY) && h.length > LINK_KEY.length ? h.slice(LINK_KEY.length) : null;
+}

@@ -2768,6 +2768,14 @@
     }
     return importMessage(store2, msg, cache);
   }
+  var LINK_KEY = "t=";
+  function tokenLink(base, token) {
+    return `${base.split("#")[0]}#${LINK_KEY}${token}`;
+  }
+  function tokenFromHash(hash) {
+    const h3 = hash.startsWith("#") ? hash.slice(1) : hash;
+    return h3.startsWith(LINK_KEY) && h3.length > LINK_KEY.length ? h3.slice(LINK_KEY.length) : null;
+  }
 
   // src/ui/input.ts
   var KEYS = {
@@ -2966,6 +2974,34 @@
     const head = opp ? headOf(store2, opp) : void 0;
     return head && opp ? { [opp]: head.id } : void 0;
   }
+  function describeArrival(before, after, matchId2, me2) {
+    let b = null;
+    try {
+      b = deriveMatch(before, matchId2);
+    } catch {
+    }
+    let a;
+    try {
+      a = deriveMatch(after, matchId2);
+    } catch {
+      return "Nothing new for this match.";
+    }
+    const parts = [];
+    const slot = me2 === a.host ? 0 : 1;
+    const other = 1 - slot;
+    if (!b) parts.push("Match joined.");
+    for (let r = 0; r < a.scores.length; r++) {
+      const now = a.scores[r][other];
+      if (now !== null && now !== void 0 && b?.scores[r]?.[other] == null) parts.push(`Opponent's round ${r + 1} run arrived: ${now} points.`);
+    }
+    if (b && a.seals[other] && !b.seals[other]) parts.push("Opponent sealed the match.");
+    if (!parts.length) return "Nothing new for this match. You may already have this token.";
+    const n = nextAction(a, me2);
+    parts.push(
+      n.kind === "play" ? `Your move: play round ${n.round + 1}.` : n.kind === "wait" ? `Round ${n.round + 1}: waiting for your opponent.` : n.kind === "seal" ? "Seal the match." : ""
+    );
+    return parts.filter(Boolean).join(" ");
+  }
 
   // src/app/main.ts
   var SECRET_KEY = "ghost-waves/secret";
@@ -3027,12 +3063,14 @@
   }
   function doImport(text) {
     try {
+      const before = store;
       const r = importToken(store, text);
       setStore(r.store);
       const ids = matchIds(store);
-      if (!matchId || !ids.includes(matchId)) matchId = ids[0] ?? null;
+      if (!matchId || !ids.includes(matchId)) matchId = ids.find((id) => !matchIds(before).includes(id)) ?? ids[0] ?? null;
       const bad = r.rejected.length ? ` ${r.rejected.length} entries were refused.` : "";
-      go(matchId ? "result" : "home", `Imported ${r.added.length} new entries.${bad}`);
+      const what = matchId && r.added.length ? describeArrival(before, store, matchId, me.id) : "Nothing new in that token.";
+      go(matchId ? "result" : "home", `${what}${bad}`);
     } catch (e) {
       go(screen, e instanceof ExchangeError ? `Could not import: ${e.message}` : "Could not import that text.");
     }
@@ -3160,11 +3198,15 @@ seq ${e.seq}`));
     const token = exportToken(store, me.id);
     const ta = h2("textarea", { "data-testid": "token", readonly: "", rows: "6", spellcheck: "false" });
     ta.value = token;
+    const link = tokenLink(location.href, token);
     const copy = button("Copy", "copy", () => {
       ta.select();
       void navigator.clipboard?.writeText(token).catch(() => void 0);
     });
-    return h2("div", {}, h2("div", { class: "box" }, h2("h3", {}, "Your token"), h2("p", { class: "dim" }, `${token.length} characters. It holds every entry you have signed. Send it by any channel.`), ta, copy), importBox());
+    const copyLink = button("Copy link", "copy-link", () => void navigator.clipboard?.writeText(link).catch(() => void 0));
+    const row = h2("div", { class: "row" }, copy, copyLink);
+    if (typeof navigator.share === "function") row.append(button("Share", "share", () => void navigator.share({ title: "Ghost Waves", url: link }).catch(() => void 0)));
+    return h2("div", {}, h2("div", { class: "box" }, h2("h3", {}, "Your token"), h2("p", { class: "dim" }, `${token.length} characters. It holds every entry you have signed. Send the token or the link by any channel.`), ta, row), importBox());
   }
   function playScreen() {
     const p = play;
@@ -3204,6 +3246,11 @@ seq ${e.seq}`));
     screen = "result";
   }
   render();
+  var linked = tokenFromHash(location.hash);
+  if (linked) {
+    history.replaceState(null, "", location.pathname + location.search);
+    doImport(linked);
+  }
   if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => void 0);
 })();
 /*! Bundled license information:
