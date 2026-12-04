@@ -1,8 +1,7 @@
-import { AcousticTransport } from "@ouija/transports";
+import { AcousticTransport, byId, openAudio, registerServiceWorker, type AudioDevice } from "@ouija/transports";
 import { Session, type GameView } from "../session.js";
-import { openAudio, type AudioDevice } from "./audio.js";
 
-const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const $ = byId;
 const board = $("board");
 const status = $("status");
 const meter = $<HTMLElement>("meter");
@@ -83,7 +82,5 @@ setInterval(() => {
   meter.style.width = `${Math.min(100, Math.round((audio?.level() ?? 0) * 200))}%`;
 }, 100);
 
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
-}
+registerServiceWorker();
 render({ phase: "idle", me: null, board: Array(9).fill(null), turn: "X", outcome: null, line: null, unconfirmed: false, error: null, lastHeard: null });

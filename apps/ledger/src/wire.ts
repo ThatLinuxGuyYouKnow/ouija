@@ -23,6 +23,7 @@ import {
   type Store,
 } from "@ouija/core";
 import { summarize, type Summary } from "@ouija/sync";
+import { ByteReader, ByteWriter } from "@ouija/transports";
 
 export class WireError extends Error {
   constructor(message: string) {
@@ -33,79 +34,19 @@ export class WireError extends Error {
 
 const KINDS = ["", "claim", "ack", "dispute", "checkpoint"];
 const PREFIX = 8;
-const enc = new TextEncoder();
-const dec = new TextDecoder("utf-8", { fatal: true });
-
-class Out {
-  readonly bytes: number[] = [];
-  varint(n: number): void {
-    if (!Number.isSafeInteger(n) || n < 0) throw new RangeError("varint must be a non-negative safe integer");
-    while (n >= 0x80) {
-      this.bytes.push((n % 0x80) | 0x80);
-      n = Math.floor(n / 0x80);
-    }
-    this.bytes.push(n);
-  }
-  raw(b: Uint8Array): void {
-    for (const x of b) this.bytes.push(x);
-  }
+class Out extends ByteWriter {
   hex(h: Hex, len?: number): void {
     const b = hexToBytes(h);
     this.raw(len === undefined ? b : b.subarray(0, len));
   }
-  string(s: string): void {
-    const b = enc.encode(s);
-    this.varint(b.length);
-    this.raw(b);
-  }
-  done(): Uint8Array {
-    return Uint8Array.from(this.bytes);
-  }
 }
 
-export class In {
-  pos = 0;
-  constructor(readonly buf: Uint8Array) {}
-  byte(): number {
-    if (this.pos >= this.buf.length) throw new WireError("unexpected end");
-    return this.buf[this.pos++]!;
-  }
-  varint(): number {
-    let result = 0;
-    let mul = 1;
-    for (;;) {
-      const b = this.byte();
-      result += (b & 0x7f) * mul;
-      if (!Number.isSafeInteger(result)) throw new WireError("number too large");
-      if ((b & 0x80) === 0) return result;
-      mul *= 0x80;
-    }
-  }
-  take(n: number): Uint8Array {
-    if (n > this.buf.length - this.pos) throw new WireError("unexpected end");
-    const s = this.buf.slice(this.pos, this.pos + n);
-    this.pos += n;
-    return s;
+export class In extends ByteReader {
+  constructor(buf: Uint8Array) {
+    super(buf, (message) => new WireError(message));
   }
   hex(n: number): Hex {
     return bytesToHex(this.take(n));
-  }
-  string(): string {
-    try {
-      return dec.decode(this.take(this.varint()));
-    } catch (e) {
-      if (e instanceof WireError) throw e;
-      throw new WireError("invalid text");
-    }
-  }
-  /** A count that must fit in what is left of the buffer (each item takes at least one byte). */
-  count(): number {
-    const n = this.varint();
-    if (n > this.buf.length - this.pos) throw new WireError("count larger than message");
-    return n;
-  }
-  get done(): boolean {
-    return this.pos === this.buf.length;
   }
 }
 

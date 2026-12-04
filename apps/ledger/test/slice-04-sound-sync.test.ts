@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { emptyStore, merge, storeOf, verifyStore, type Entry } from "@ouija/core";
 import { delta, summarize, sync as coreSync } from "@ouija/sync";
-import { loopback, type Frame, type Transport } from "@ouija/transports";
+import { loopback, SoundLink, type Frame, type Transport } from "@ouija/transports";
 import { runs } from "./config.js";
 import { alice, bob, FAST, person, play, prng, room, syncOver, type Op } from "./helpers.js";
 import {
-  SoundLink, WireError, compactSummary, decodeEntries, decodeHello, decodeReply, deriveClaims, encodeEntries, encodeHello, encodeReply,
+  WireError, compactSummary, decodeEntries, decodeHello, decodeReply, deriveClaims, encodeEntries, encodeHello, encodeReply,
   exchange, expandSummary, addClaim, importToken, offerChunks, offerToken, TokenReader,
 } from "../src/index.js";
 

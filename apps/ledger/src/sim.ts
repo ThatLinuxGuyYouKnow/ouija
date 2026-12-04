@@ -3,8 +3,7 @@
  * through the real modem (`acousticPair`), where a share of the sounds never
  * arrives. Used by the demo and the tests; no audio hardware involved.
  */
-import { AcousticTransport, acousticPair } from "@ouija/transports";
-import { SoundLink, type LinkOptions } from "./link.js";
+import { AcousticTransport, acousticPair, SoundLink, type LinkOptions } from "@ouija/transports";
 
 /** Small seeded PRNG so the "random" drops are the same on every run. */
 export function prng(seed: number): () => number {

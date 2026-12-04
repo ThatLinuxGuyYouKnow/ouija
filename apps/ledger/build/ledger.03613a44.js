@@ -332,10 +332,10 @@
       const E = M(M(x1y1 * x1y1) - A - B);
       const G2 = D + B;
       const F = G2 - C2;
-      const H2 = D - B;
+      const H = D - B;
       const X3 = M(E * F);
-      const Y3 = M(G2 * H2);
-      const T3 = M(E * H2);
+      const Y3 = M(G2 * H);
+      const T3 = M(E * H);
       const Z3 = M(F * G2);
       return new _Point(X3, Y3, Z3, T3);
     }
@@ -352,10 +352,10 @@
       const E = M((X1 + Y1) * (X2 + Y2) - A - B);
       const F = M(D - C2);
       const G2 = M(D + C2);
-      const H2 = M(B - a * A);
+      const H = M(B - a * A);
       const X3 = M(E * F);
-      const Y3 = M(G2 * H2);
-      const T3 = M(E * H2);
+      const Y3 = M(G2 * H);
+      const T3 = M(E * H);
       const Z3 = M(F * G2);
       return new _Point(X3, Y3, Z3, T3);
     }
@@ -719,9 +719,9 @@
     const _u32_max = BigInt(4294967295);
     const wh = Number(value >> _32n2 & _u32_max);
     const wl = Number(value & _u32_max);
-    const h3 = isLE ? 4 : 0;
+    const h2 = isLE ? 4 : 0;
     const l = isLE ? 0 : 4;
-    view.setUint32(byteOffset + h3, wh, isLE);
+    view.setUint32(byteOffset + h2, wh, isLE);
     view.setUint32(byteOffset + l, wl, isLE);
   }
   function Chi(a, b, c) {
@@ -862,17 +862,17 @@
     let Ah = new Uint32Array(len);
     let Al = new Uint32Array(len);
     for (let i = 0; i < len; i++) {
-      const { h: h3, l } = fromBig(lst[i], le);
-      [Ah[i], Al[i]] = [h3, l];
+      const { h: h2, l } = fromBig(lst[i], le);
+      [Ah[i], Al[i]] = [h2, l];
     }
     return [Ah, Al];
   }
-  var shrSH = (h3, _l, s) => h3 >>> s;
-  var shrSL = (h3, l, s) => h3 << 32 - s | l >>> s;
-  var rotrSH = (h3, l, s) => h3 >>> s | l << 32 - s;
-  var rotrSL = (h3, l, s) => h3 << 32 - s | l >>> s;
-  var rotrBH = (h3, l, s) => h3 << 64 - s | l >>> s - 32;
-  var rotrBL = (h3, l, s) => h3 >>> s - 32 | l << 64 - s;
+  var shrSH = (h2, _l, s) => h2 >>> s;
+  var shrSL = (h2, l, s) => h2 << 32 - s | l >>> s;
+  var rotrSH = (h2, l, s) => h2 >>> s | l << 32 - s;
+  var rotrSL = (h2, l, s) => h2 << 32 - s | l >>> s;
+  var rotrBH = (h2, l, s) => h2 << 64 - s | l >>> s - 32;
+  var rotrBL = (h2, l, s) => h2 >>> s - 32 | l << 64 - s;
   function add(Ah, Al, Bh, Bl) {
     const l = (Al >>> 0) + (Bl >>> 0);
     return { h: Ah + Bh + (l / 2 ** 32 | 0) | 0, l: l | 0 };
@@ -965,11 +965,11 @@
       this.H = SHA256_IV[7] | 0;
     }
     get() {
-      const { A, B, C: C2, D, E, F, G: G2, H: H2 } = this;
-      return [A, B, C2, D, E, F, G2, H2];
+      const { A, B, C: C2, D, E, F, G: G2, H } = this;
+      return [A, B, C2, D, E, F, G2, H];
     }
     // prettier-ignore
-    set(A, B, C2, D, E, F, G2, H2) {
+    set(A, B, C2, D, E, F, G2, H) {
       this.A = A | 0;
       this.B = B | 0;
       this.C = C2 | 0;
@@ -977,25 +977,25 @@
       this.E = E | 0;
       this.F = F | 0;
       this.G = G2 | 0;
-      this.H = H2 | 0;
+      this.H = H | 0;
     }
     process(view, offset) {
       for (let i = 0; i < 16; i++, offset += 4)
         SHA256_W[i] = view.getUint32(offset, false);
       for (let i = 16; i < 64; i++) {
         const W15 = SHA256_W[i - 15];
-        const W22 = SHA256_W[i - 2];
+        const W2 = SHA256_W[i - 2];
         const s0 = rotr(W15, 7) ^ rotr(W15, 18) ^ W15 >>> 3;
-        const s1 = rotr(W22, 17) ^ rotr(W22, 19) ^ W22 >>> 10;
+        const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
         SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
       }
-      let { A, B, C: C2, D, E, F, G: G2, H: H2 } = this;
+      let { A, B, C: C2, D, E, F, G: G2, H } = this;
       for (let i = 0; i < 64; i++) {
         const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
-        const T1 = H2 + sigma1 + Chi(E, F, G2) + SHA256_K[i] + SHA256_W[i] | 0;
+        const T1 = H + sigma1 + Chi(E, F, G2) + SHA256_K[i] + SHA256_W[i] | 0;
         const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
         const T2 = sigma0 + Maj(A, B, C2) | 0;
-        H2 = G2;
+        H = G2;
         G2 = F;
         F = E;
         E = D + T1 | 0;
@@ -1011,8 +1011,8 @@
       E = E + this.E | 0;
       F = F + this.F | 0;
       G2 = G2 + this.G | 0;
-      H2 = H2 + this.H | 0;
-      this.set(A, B, C2, D, E, F, G2, H2);
+      H = H + this.H | 0;
+      this.set(A, B, C2, D, E, F, G2, H);
     }
     roundClean() {
       clean(SHA256_W);
@@ -1286,19 +1286,19 @@
   function computeId(e) {
     return hashHex(signingBytes(e));
   }
-  function headOf(store2, author) {
+  function headOf(store, author) {
     let best;
-    for (const e of store2.entries.values()) {
+    for (const e of store.entries.values()) {
       if (e.author !== author) continue;
       if (!best || e.seq > best.seq || e.seq === best.seq && e.id < best.id) best = e;
     }
     return best;
   }
-  function append(store2, identity, input) {
-    const head = headOf(store2, identity.id);
+  function append(store, identity, input) {
+    const head = headOf(store, identity.id);
     const deps = {};
     for (const [author, id2] of Object.entries(input.deps ?? {})) {
-      const dep = store2.entries.get(id2);
+      const dep = store.entries.get(id2);
       if (!dep || dep.author !== author) throw new Error(`unknown dependency ${author}:${id2}`);
       if (author === identity.id) throw new Error("deps must reference other authors");
       deps[author] = id2;
@@ -1314,16 +1314,16 @@
     };
     const id = computeId(unsigned);
     const entry = { ...unsigned, id, sig: identity.sign(hexToBytes2(id)) };
-    const entries = new Map(store2.entries);
+    const entries = new Map(store.entries);
     entries.set(id, entry);
     return { store: { entries }, entry };
   }
   var CHECKPOINT_KIND = "checkpoint";
-  function checkpoint(store2, identity, theirHead, hlc2) {
-    const head = store2.entries.get(theirHead);
+  function checkpoint(store, identity, theirHead, hlc) {
+    const head = store.entries.get(theirHead);
     if (!head) throw new Error(`unknown head ${theirHead}`);
     if (head.author === identity.id) throw new Error("checkpoint must reference another author's head");
-    return append(store2, identity, { kind: CHECKPOINT_KIND, body: new Uint8Array(0), hlc: hlc2, deps: { [head.author]: theirHead } });
+    return append(store, identity, { kind: CHECKPOINT_KIND, body: new Uint8Array(0), hlc, deps: { [head.author]: theirHead } });
   }
   var isUint = (n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
   function wellFormed(e) {
@@ -1356,12 +1356,18 @@
     for (const e of entries) m.set(e.id, e);
     return { entries: m };
   }
+  function authors(store) {
+    return [...new Set([...store.entries.values()].map((e) => e.author))].sort();
+  }
+  function chainOf(store, author) {
+    return [...store.entries.values()].filter((e) => e.author === author).sort((a, b) => a.seq - b.seq || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
   function evidenceKey(ev) {
     return ev.type === "equivocation" ? `equivocation|${ev.author}|${ev.seq}|${ev.ids.join(",")}` : ev.type === "contradicts-checkpoint" ? `contradicts-checkpoint|${ev.author}|${ev.checkpoint}|${ev.head}` : `${ev.type}|${ev.id}`;
   }
-  function linkBroken(store2, e) {
+  function linkBroken(store, e) {
     if (typeof e.author !== "string" || typeof e.seq !== "number" || typeof e.prev !== "string") return false;
-    const p = store2.entries.get(e.prev);
+    const p = store.entries.get(e.prev);
     return !p || p.id !== e.prev || p.author !== e.author || p.seq + 1 !== e.seq;
   }
   function equivocations(valid) {
@@ -1384,17 +1390,17 @@
     }
     return out;
   }
-  function chainIncludes(byId, from, target) {
+  function chainIncludes(byId2, from, target) {
     let cur = from;
     while (cur) {
       if (cur === target) return true;
-      cur = byId.get(cur)?.prev;
+      cur = byId2.get(cur)?.prev;
     }
     return false;
   }
   function contradictsCheckpoint(valid) {
-    const byId = new Map(valid.map((e) => [e.id, e]));
-    const validStore = { entries: byId };
+    const byId2 = new Map(valid.map((e) => [e.id, e]));
+    const validStore = { entries: byId2 };
     const out = [];
     for (const e of valid) {
       if (e.kind !== CHECKPOINT_KIND) continue;
@@ -1403,24 +1409,24 @@
       const [author, head] = entries[0];
       const currentHead = headOf(validStore, author);
       if (!currentHead) continue;
-      if (!chainIncludes(byId, currentHead.id, head)) {
+      if (!chainIncludes(byId2, currentHead.id, head)) {
         out.push({ type: "contradicts-checkpoint", author, checkpoint: e.id, head: currentHead.id });
       }
     }
     return out;
   }
-  function verifyStore(store2, cache) {
+  function verifyStore(store, cache) {
     const found = /* @__PURE__ */ new Map();
     const add2 = (ev) => found.set(evidenceKey(ev), ev);
     const valid = [];
-    for (const [key, e] of store2.entries) {
+    for (const [key, e] of store.entries) {
       if (!e || key !== e.id) {
         add2({ type: "bad-id", id: key });
         continue;
       }
       const problems = verifyEntry(e, cache);
       for (const ev of problems) add2(ev);
-      if (linkBroken(store2, e)) add2({ type: "broken-link", id: e.id });
+      if (linkBroken(store, e)) add2({ type: "broken-link", id: e.id });
       if (problems.length === 0) valid.push(e);
     }
     for (const ev of equivocations(valid)) add2(ev);
@@ -1454,13 +1460,127 @@
     return { store: { entries }, rejected: sortedEvidence };
   }
 
+  // ../../packages/core/src/order.ts
+  function byHlcThenId(a, b) {
+    if (a.hlc.wall !== b.hlc.wall) return a.hlc.wall - b.hlc.wall;
+    if (a.hlc.counter !== b.hlc.counter) return a.hlc.counter - b.hlc.counter;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  }
+  function parentsOf(store, e) {
+    const parents = [];
+    if (e.prev !== null && store.entries.has(e.prev)) parents.push(e.prev);
+    for (const dep of Object.values(e.deps)) if (store.entries.has(dep)) parents.push(dep);
+    return parents;
+  }
+  function order(store) {
+    const remaining = /* @__PURE__ */ new Map();
+    const children = /* @__PURE__ */ new Map();
+    for (const [id, e] of store.entries) {
+      const parents = parentsOf(store, e);
+      remaining.set(id, parents.length);
+      for (const p of parents) {
+        const list = children.get(p);
+        if (list) list.push(id);
+        else children.set(p, [id]);
+      }
+    }
+    const ready = [];
+    for (const [id, count] of remaining) if (count === 0) ready.push(store.entries.get(id));
+    ready.sort(byHlcThenId);
+    const out = [];
+    while (ready.length > 0) {
+      const next = ready.shift();
+      out.push(next);
+      for (const childId of children.get(next.id) ?? []) {
+        const left = remaining.get(childId) - 1;
+        remaining.set(childId, left);
+        if (left === 0) {
+          const child = store.entries.get(childId);
+          const insertAt = lowerBound(ready, child);
+          ready.splice(insertAt, 0, child);
+        }
+      }
+    }
+    if (out.length < store.entries.size) {
+      const placed = new Set(out.map((e) => e.id));
+      const stuck = [...store.entries.values()].filter((e) => !placed.has(e.id)).sort(byHlcThenId);
+      out.push(...stuck);
+    }
+    return out;
+  }
+  function lowerBound(sorted, e) {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = lo + hi >> 1;
+      if (byHlcThenId(sorted[mid], e) < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  // ../../packages/core/src/memo.ts
+  function boundedMemo(max2) {
+    if (!Number.isInteger(max2) || max2 < 1) throw new RangeError("max must be a positive integer");
+    const m = /* @__PURE__ */ new Map();
+    return {
+      get(key) {
+        if (!m.has(key)) return void 0;
+        const v = m.get(key);
+        m.delete(key);
+        m.set(key, v);
+        return v;
+      },
+      set(key, value) {
+        m.delete(key);
+        if (m.size >= max2) m.delete(m.keys().next().value);
+        m.set(key, value);
+      },
+      get size() {
+        return m.size;
+      }
+    };
+  }
+
+  // ../../packages/sync/src/summary.ts
+  function frontier(store, author) {
+    const chain = chainOf(store, author);
+    if (chain.length === 0) return [];
+    const maxSeq = chain[chain.length - 1].seq;
+    return chain.filter((e) => e.seq === maxSeq);
+  }
+  function summarize(store) {
+    const out = {};
+    for (const author of authors(store)) {
+      const front = frontier(store, author);
+      if (front.length === 0) continue;
+      out[author] = { seq: front[0].seq, ids: front.map((e) => e.id).sort() };
+    }
+    return out;
+  }
+  function delta(store, theirSummary) {
+    const out = [];
+    for (const author of authors(store)) {
+      const mine = frontier(store, author);
+      if (mine.length === 0) continue;
+      const theirs = theirSummary[author];
+      for (const e of chainOf(store, author)) {
+        if (!theirs) {
+          out.push(e);
+        } else if (e.seq > theirs.seq) {
+          out.push(e);
+        } else if (e.seq === theirs.seq && !theirs.ids.includes(e.id)) {
+          out.push(e);
+        }
+      }
+    }
+    return out;
+  }
+
   // ../../packages/sync/src/message.ts
   var PROTOCOL_VERSION = 1;
-  function deltaMessage(entries) {
-    return { v: PROTOCOL_VERSION, type: "delta", entries };
-  }
-  function fullMessage(store2) {
-    return { v: PROTOCOL_VERSION, type: "full", entries: [...store2.entries.values()] };
+  function fullMessage(store) {
+    return { v: PROTOCOL_VERSION, type: "full", entries: [...store.entries.values()] };
   }
   var UnsupportedVersionError = class extends Error {
     constructor(version) {
@@ -1479,6 +1599,62 @@
     }
     return value;
   }
+
+  // ../../packages/sync/src/frame.ts
+  function frame(blob, maxPayload, msgId) {
+    if (maxPayload < 1) throw new RangeError("maxPayload must be at least 1");
+    const total = Math.max(1, Math.ceil(blob.length / maxPayload));
+    const frames = [];
+    for (let index = 0; index < total; index++) {
+      const start2 = index * maxPayload;
+      frames.push({ msgId, index, total, payload: blob.slice(start2, start2 + maxPayload) });
+    }
+    return frames;
+  }
+  var FrameError = class extends RangeError {
+    constructor(message) {
+      super(message);
+      this.name = "FrameError";
+    }
+  };
+  var Reassembler = class {
+    pending = /* @__PURE__ */ new Map();
+    totals = /* @__PURE__ */ new Map();
+    add(f) {
+      if (!Number.isInteger(f.total) || f.total < 1) throw new FrameError("Frame.total must be a positive integer");
+      if (!Number.isInteger(f.index) || f.index < 0 || f.index >= f.total) {
+        throw new FrameError("Frame.index must be in [0, total)");
+      }
+      const knownTotal = this.totals.get(f.msgId);
+      if (knownTotal !== void 0 && knownTotal !== f.total) {
+        throw new FrameError(`frame for msgId ${JSON.stringify(f.msgId)} disagrees on total: had ${knownTotal}, got ${f.total}`);
+      }
+      this.totals.set(f.msgId, f.total);
+      let parts = this.pending.get(f.msgId);
+      if (!parts) {
+        parts = /* @__PURE__ */ new Map();
+        this.pending.set(f.msgId, parts);
+      }
+      parts.set(f.index, f.payload);
+      if (parts.size < f.total) return null;
+      const chunks = [];
+      for (let i = 0; i < f.total; i++) {
+        const chunk = parts.get(i);
+        if (!chunk) return null;
+        chunks.push(chunk);
+      }
+      this.pending.delete(f.msgId);
+      this.totals.delete(f.msgId);
+      const length = chunks.reduce((n, c) => n + c.length, 0);
+      const out = new Uint8Array(length);
+      let offset = 0;
+      for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return out;
+    }
+  };
 
   // ../../packages/sync/src/base64url.ts
   var CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -1609,10 +1785,10 @@
     0
   ]);
   var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
-  var freb = function(eb, start) {
+  var freb = function(eb, start2) {
     var b = new u16(31);
     for (var i = 0; i < 31; ++i) {
-      b[i] = start += 1 << eb[i - 1];
+      b[i] = start2 += 1 << eb[i - 1];
     }
     var r = new i32(b[30]);
     for (var i = 1; i < 30; ++i) {
@@ -2269,462 +2445,60 @@
     }
   }
 
-  // src/sim/inputs.ts
-  var LEFT = 1;
-  var RIGHT = 2;
-  var FIRE = 4;
-  var MASK_MAX = 7;
-  var MAX_TICKS = 1800;
-  var InputLogError = class extends Error {
-    constructor(message) {
-      super(message);
-      this.name = "InputLogError";
-    }
-  };
-  function rleEncode(masks) {
-    const out = [];
-    for (const m of masks) {
-      if (!Number.isInteger(m) || m < 0 || m > MASK_MAX) throw new InputLogError(`bad mask: ${m}`);
-      const last = out[out.length - 1];
-      if (last && last[1] === m) last[0]++;
-      else out.push([1, m]);
-    }
-    return out;
-  }
-  function rleDecode(runs) {
-    checkRuns(runs);
-    const out = [];
-    for (const [ticks, mask] of runs) for (let i = 0; i < ticks; i++) out.push(mask);
-    return out;
-  }
-  function checkRuns(runs) {
-    let total = 0;
-    let prev = -1;
-    for (const r of runs) {
-      if (!Array.isArray(r) || r.length !== 2) throw new InputLogError("run must be [ticks, mask]");
-      const [t, m] = r;
-      if (!Number.isInteger(t) || t < 1) throw new InputLogError(`bad tick count: ${t}`);
-      if (!Number.isInteger(m) || m < 0 || m > MASK_MAX) throw new InputLogError(`bad mask: ${m}`);
-      if (m === prev) throw new InputLogError("adjacent runs share a mask");
-      prev = m;
-      total += t;
-      if (total > MAX_TICKS) throw new InputLogError(`log longer than ${MAX_TICKS} ticks`);
-    }
-  }
-  function parseRuns(x) {
-    if (!Array.isArray(x)) throw new InputLogError("runs must be an array");
-    const runs = x.map((r) => {
-      if (!Array.isArray(r) || r.length !== 2) throw new InputLogError("run must be [ticks, mask]");
-      return [r[0], r[1]];
+  // ../../packages/transports/src/token.ts
+  var CHUNK_PREFIX = "OUIJA-CHUNK";
+  function tokenChunks(msg, maxChars) {
+    if (maxChars < 1) throw new RangeError("maxChars must be at least 1");
+    const token = encodeToken(msg);
+    const bytes = new TextEncoder().encode(token);
+    const msgId = crypto.randomUUID();
+    const overhead = `${CHUNK_PREFIX}.${msgId}.9999.9999.`.length + 16;
+    const maxPayloadChars = Math.max(1, maxChars - overhead);
+    const maxPayloadBytes = Math.max(1, Math.floor(maxPayloadChars * 3 / 4));
+    const frames = frame(bytes, maxPayloadBytes, msgId);
+    return frames.map((f) => {
+      const payload = toBase64Url(f.payload);
+      return `${CHUNK_PREFIX}.${f.msgId}.${f.index}.${f.total}.${payload}`;
     });
-    checkRuns(runs);
-    return runs;
   }
-
-  // src/sim/prng.ts
-  var INC = 1831565813;
-  var TWO32 = 4294967296;
-  function rngSeed(seed) {
-    if (!Number.isInteger(seed)) throw new RangeError("seed must be an integer");
-    return seed >>> 0;
-  }
-  function rngNext(state) {
-    const next = state + INC >>> 0;
-    let t = next;
-    t = Math.imul(t ^ t >>> 15, t | 1);
-    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-    return [(t ^ t >>> 14) >>> 0, next];
-  }
-  function rngInt(state, bound) {
-    if (!Number.isInteger(bound) || bound < 1 || bound > TWO32) throw new RangeError("bound must be an integer in 1..2^32");
-    const limit = TWO32 - TWO32 % bound;
-    let s = state;
-    for (; ; ) {
-      const [v, n] = rngNext(s);
-      if (v < limit) return [v % bound, n];
-      s = n;
-    }
-  }
-
-  // src/sim/sim.ts
-  var W2 = 160;
-  var H = 120;
-  var COLS = 8;
-  var ROWS = 4;
-  var CELL_W = 16;
-  var CELL_H = 12;
-  var INV_W = 8;
-  var INV_H = 6;
-  var PLAYER_W = 8;
-  var PLAYER_Y = 110;
-  var PLAYER_H = 6;
-  var PLAYER_SPEED = 2;
-  var SHOT_SPEED = 4;
-  var BOMB_SPEED = 2;
-  var MAX_BOMBS = 3;
-  var BOMB_ODDS = 40;
-  var FORMATION_START_X = 20;
-  var FORMATION_MAX_X = W2 - ((COLS - 1) * CELL_W + INV_W);
-  var FORMATION_START_Y = 10;
-  var FORMATION_STEP = 2;
-  var FORMATION_DROP = 4;
-  var START_LIVES = 3;
-  var KILL_POINTS = 10;
-  var LIFE_BONUS = 50;
-  var PLAYING = 0;
-  var CLEARED = 1;
-  var DEAD = 2;
-  var INVADED = 3;
-  var TIMEOUT = 4;
-  var SimError = class extends Error {
-    constructor(message) {
-      super(message);
-      this.name = "SimError";
-    }
-  };
-  var ALL_ALIVE = 4294967295 >>> 0;
-  function popcount(n) {
-    let c = 0;
-    for (let v = n >>> 0; v; v &= v - 1) c++;
-    return c;
-  }
-  function initialState(seed) {
-    return {
-      tick: 0,
-      phase: PLAYING,
-      px: (W2 - PLAYER_W) / 2,
-      lives: START_LIVES,
-      score: 0,
-      fx: FORMATION_START_X,
-      fy: FORMATION_START_Y,
-      dir: 0,
-      alive: ALL_ALIVE,
-      rng: rngSeed(seed),
-      shot: [],
-      bombs: []
-    };
-  }
-  function formationPeriod(alive) {
-    return 2 + Math.floor(popcount(alive) / 4);
-  }
-  function bitAt(alive, row, col) {
-    return (alive >>> row * COLS + col & 1) === 1;
-  }
-  function lowestAliveRow(alive, col) {
-    for (let row = ROWS - 1; row >= 0; row--) if (bitAt(alive, row, col)) return row;
-    return -1;
-  }
-  function lowestRowOf(alive) {
-    for (let row = ROWS - 1; row >= 0; row--) if (alive >>> row * COLS & 255) return row;
-    return 0;
-  }
-  function step(s, mask) {
-    if (s.phase !== PLAYING) throw new SimError("wave is over");
-    if (!Number.isInteger(mask) || mask < 0 || mask > 7) throw new SimError(`bad mask: ${mask}`);
-    const tick = s.tick + 1;
-    let { px, lives, score, fx, fy, dir, alive, rng } = s;
-    let shot = s.shot;
-    let bombs = s.bombs;
-    const left = (mask & LEFT) !== 0;
-    const right = (mask & RIGHT) !== 0;
-    if (left && !right) px = Math.max(0, px - PLAYER_SPEED);
-    else if (right && !left) px = Math.min(W2 - PLAYER_W, px + PLAYER_SPEED);
-    if (tick % formationPeriod(alive) === 0) {
-      if (dir === 0) {
-        if (fx + FORMATION_STEP > FORMATION_MAX_X) [fy, dir] = [fy + FORMATION_DROP, 1];
-        else fx += FORMATION_STEP;
-      } else if (fx < FORMATION_STEP) [fy, dir] = [fy + FORMATION_DROP, 0];
-      else fx -= FORMATION_STEP;
-    }
-    if (shot.length === 2) {
-      const sy = shot[1] - SHOT_SPEED;
-      shot = sy < SHOT_SPEED ? [] : [shot[0], sy];
-    }
-    if (shot.length === 2) {
-      const rx = shot[0] - fx;
-      const ry = shot[1] - fy;
-      if (rx >= 0 && ry >= 0) {
-        const col = Math.floor(rx / CELL_W);
-        const row = Math.floor(ry / CELL_H);
-        if (col < COLS && row < ROWS && rx % CELL_W < INV_W && ry % CELL_H < INV_H && bitAt(alive, row, col)) {
-          alive = (alive & ~(1 << row * COLS + col)) >>> 0;
-          score += KILL_POINTS;
-          shot = [];
-        }
+  var TokenChunkAssembler = class {
+    reassembler = new Reassembler();
+    add(chunk) {
+      const parts = chunk.split(".");
+      if (parts.length !== 5) {
+        throw new TokenChunkError(`malformed chunk: expected 5 dot-separated parts, got ${parts.length}`);
       }
-    }
-    if (shot.length === 0 && (mask & FIRE) !== 0) shot = [px + PLAYER_W / 2, PLAYER_Y - 2];
-    if (bombs.length < MAX_BOMBS && alive !== 0) {
-      let r;
-      [r, rng] = rngInt(rng, BOMB_ODDS);
-      if (r === 0) {
-        const cols = [];
-        for (let c = 0; c < COLS; c++) if (lowestAliveRow(alive, c) >= 0) cols.push(c);
-        let pick;
-        [pick, rng] = rngInt(rng, cols.length);
-        const col = cols[pick];
-        bombs = [...bombs, [fx + col * CELL_W + INV_W / 2, fy + lowestAliveRow(alive, col) * CELL_H + INV_H]];
+      const [prefix, msgId, indexText, totalText, payloadText] = parts;
+      if (prefix !== CHUNK_PREFIX) throw new TokenChunkError(`unrecognized chunk prefix: ${JSON.stringify(prefix)}`);
+      const index = Number(indexText);
+      const total = Number(totalText);
+      if (!Number.isInteger(index) || !Number.isInteger(total)) {
+        throw new TokenChunkError("chunk index/total must be integers");
       }
-    }
-    const nextBombs = [];
-    let hit = false;
-    for (const b of bombs) {
-      const by = b[1] + BOMB_SPEED;
-      if (by >= PLAYER_Y && by < PLAYER_Y + PLAYER_H && b[0] >= px && b[0] < px + PLAYER_W) hit = true;
-      else if (by < H) nextBombs.push([b[0], by]);
-    }
-    bombs = hit ? [] : nextBombs;
-    if (hit) lives -= 1;
-    let phase = PLAYING;
-    if (alive === 0) {
-      phase = CLEARED;
-      score += Math.floor((MAX_TICKS - tick) / 10) + LIFE_BONUS * lives;
-    } else if (lives === 0) phase = DEAD;
-    else if (fy + lowestRowOf(alive) * CELL_H + INV_H >= PLAYER_Y - 2) phase = INVADED;
-    else if (tick >= MAX_TICKS) phase = TIMEOUT;
-    return { tick, phase, px, lives, score, fx, fy, dir, alive, rng, shot, bombs };
-  }
-  function hashState(s) {
-    return hashHex(encode(s));
-  }
-  function replay(seed, inputs) {
-    checkRuns(inputs);
-    let state = initialState(seed);
-    for (const [ticks, mask] of inputs) {
-      for (let i = 0; i < ticks; i++) {
-        if (state.phase !== PLAYING) throw new SimError("input after the wave ended");
-        state = step(state, mask);
-      }
-    }
-    return { state, score: state.score, ticks: state.tick, phase: state.phase, stateHash: hashState(state) };
-  }
-
-  // src/match/entries.ts
-  var GAME = "ghost-waves/1";
-  var MATCH_KIND = "match";
-  var RUN_KIND = "run";
-  var MAX_ROUNDS = 16;
-  var BodyError = class extends Error {
-    constructor(message) {
-      super(message);
-      this.name = "BodyError";
-    }
-  };
-  function decodeMap(bytes, keys) {
-    let v;
-    try {
-      v = decode(bytes);
-    } catch (e) {
-      throw new BodyError(`not canonical encoding: ${e.message}`);
-    }
-    if (v === null || typeof v !== "object" || Array.isArray(v) || v instanceof Uint8Array) throw new BodyError("body must be a map");
-    const got = Object.keys(v).sort();
-    if (got.length !== keys.length || got.some((k, i) => k !== [...keys].sort()[i])) throw new BodyError(`body keys must be exactly ${keys.join(", ")}`);
-    return v;
-  }
-  function uint(v, name, max2 = Number.MAX_SAFE_INTEGER) {
-    if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > max2) throw new BodyError(`${name} must be an integer in 0..${max2}`);
-    return v;
-  }
-  function hex64(v, name) {
-    if (typeof v !== "string" || !HEX_ID.test(v)) throw new BodyError(`${name} must be 64 lowercase hex chars`);
-    return v;
-  }
-  function encodeMatchBody(b) {
-    return encode({ game: b.game, rounds: b.rounds });
-  }
-  function parseMatchBody(bytes) {
-    const m = decodeMap(bytes, ["game", "rounds"]);
-    if (m.game !== GAME) throw new BodyError(`unknown game: ${String(m.game)}`);
-    const rounds = uint(m.rounds, "rounds", MAX_ROUNDS);
-    if (rounds < 1) throw new BodyError("rounds must be at least 1");
-    return { game: GAME, rounds };
-  }
-  function encodeRunBody(b) {
-    return encode({ match: b.match, round: b.round, inputs: b.inputs, score: b.score, stateHash: b.stateHash });
-  }
-  function parseRunBody(bytes) {
-    const m = decodeMap(bytes, ["match", "round", "inputs", "score", "stateHash"]);
-    let inputs;
-    try {
-      inputs = parseRuns(m.inputs);
-    } catch (e) {
-      throw new BodyError(e.message);
-    }
-    return {
-      match: hex64(m.match, "match"),
-      round: uint(m.round, "round", MAX_ROUNDS - 1),
-      inputs,
-      score: uint(m.score, "score", 2 ** 31),
-      stateHash: hex64(m.stateHash, "stateHash")
-    };
-  }
-  function seedHash(match, round, prev) {
-    if (!HEX_ID.test(match)) throw new RangeError("match must be 64 lowercase hex chars");
-    if (!Number.isInteger(round) || round < 0 || round >= MAX_ROUNDS) throw new RangeError("round out of range");
-    if (round === 0) {
-      if (prev !== void 0) throw new RangeError("round 0 takes no previous runs");
-      return hashHex(encode({ match, round }));
-    }
-    if (!prev || prev.length !== 2 || prev[0].author === prev[1].author) throw new RangeError("rounds after 0 need one run from each of two players");
-    for (const p of prev) if (!HEX_ID.test(p.id) || !HEX_ID.test(p.author)) throw new RangeError("bad run reference");
-    const ids = [...prev].sort((a, b) => a.author < b.author ? -1 : 1).map((p) => p.id);
-    return hashHex(encode({ match, round, prev: ids }));
-  }
-  function seedFor(match, round, prev) {
-    const b = hexToBytes2(seedHash(match, round, prev));
-    return (b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0;
-  }
-  function appendMatch(store2, identity, rounds, hlc2) {
-    return append(store2, identity, { kind: MATCH_KIND, body: encodeMatchBody({ game: GAME, rounds }), hlc: hlc2 });
-  }
-  function runBodyFor(match, round, seed, inputs) {
-    const r = replay(seed, inputs);
-    return { match, round, inputs, score: r.score, stateHash: r.stateHash };
-  }
-  function appendRun(store2, identity, body, hlc2, deps) {
-    return append(store2, identity, { kind: RUN_KIND, body: encodeRunBody(body), hlc: hlc2, deps });
-  }
-
-  // src/match/derive.ts
-  var MatchError = class extends Error {
-    constructor(message) {
-      super(message);
-      this.name = "MatchError";
-    }
-  };
-  var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-  function judge(body, seed, rounds) {
-    if (body.round >= rounds) return "round out of range";
-    if (seed === null) return "round not open";
-    try {
-      const r = replay(seed, body.inputs);
-      if (r.score !== body.score) return "score does not match replay";
-      if (r.stateHash !== body.stateHash) return "state hash does not match replay";
-    } catch (e) {
-      if (e instanceof SimError) return e.message;
-      throw e;
-    }
-    return void 0;
-  }
-  function deriveMatch(store2, matchId2, cache) {
-    const evidence = verifyStore(store2, cache);
-    const untrusted = /* @__PURE__ */ new Set();
-    for (const ev of evidence) if (ev.type === "bad-id" || ev.type === "bad-signature") untrusted.add(ev.id);
-    const entries = [...store2.entries.values()].filter((e) => !untrusted.has(e.id)).sort((a, b) => cmp(a.id, b.id));
-    const matchEntry = entries.find((e) => e.id === matchId2 && e.kind === MATCH_KIND);
-    if (!matchEntry) throw new MatchError("match entry not found");
-    let rounds;
-    try {
-      rounds = parseMatchBody(matchEntry.body).rounds;
-    } catch (e) {
-      if (e instanceof BodyError) throw new MatchError(`bad match entry: ${e.message}`);
-      throw e;
-    }
-    const host = matchEntry.author;
-    const malformed = [];
-    const parsed = [];
-    for (const e of entries) {
-      if (e.kind !== RUN_KIND) continue;
+      let payload;
       try {
-        const body = parseRunBody(e.body);
-        if (body.match === matchId2) parsed.push({ id: e.id, author: e.author, seq: e.seq, body });
-      } catch (err3) {
-        if (!(err3 instanceof BodyError)) throw err3;
-        malformed.push({ id: e.id, author: e.author, reason: err3.message });
+        payload = fromBase64Url(payloadText);
+      } catch (cause) {
+        throw new TokenChunkError("invalid base64url chunk payload", { cause });
       }
-    }
-    const others = [...new Set(parsed.map((p) => p.author).filter((a) => a !== host))].sort(cmp);
-    const guest = others[0] ?? null;
-    const players = guest ? [host, guest] : [host];
-    const mine = parsed.filter((p) => players.includes(p.author));
-    const counted = /* @__PURE__ */ new Map();
-    for (const p of mine) {
-      if (p.body.round >= rounds) continue;
-      const key = `${p.author}|${p.body.round}`;
-      const cur = counted.get(key);
-      if (!cur || p.seq < cur.seq) counted.set(key, p);
-    }
-    const countedOf = (author, round) => counted.get(`${author}|${round}`);
-    const seedOf = (round) => {
-      if (round === 0) return seedFor(matchId2, 0);
-      if (!guest) return null;
-      const a = countedOf(host, round - 1);
-      const b = countedOf(guest, round - 1);
-      if (!a || !b) return null;
-      const prev = [{ author: host, id: a.id }, { author: guest, id: b.id }];
-      return seedFor(matchId2, round, prev);
-    };
-    const runs = mine.map((p) => {
-      const isCounted = counted.get(`${p.author}|${p.body.round}`)?.id === p.id;
-      if (p.body.round >= rounds) return { id: p.id, author: p.author, seq: p.seq, round: p.body.round, counted: false, flag: "illegal-run", reason: "round out of range", score: 0 };
-      if (!isCounted) return { id: p.id, author: p.author, seq: p.seq, round: p.body.round, counted: false, flag: "retry", score: 0 };
-      const reason = judge(p.body, seedOf(p.body.round), rounds);
-      return reason ? { id: p.id, author: p.author, seq: p.seq, round: p.body.round, counted: true, flag: "illegal-run", reason, score: 0 } : { id: p.id, author: p.author, seq: p.seq, round: p.body.round, counted: true, flag: "ok", score: p.body.score };
-    });
-    runs.sort((a, b) => a.round - b.round || cmp(a.author, b.author) || a.seq - b.seq || cmp(a.id, b.id));
-    const scores = [];
-    const totals = [0, 0];
-    let openRound = rounds;
-    for (let r = 0; r < rounds; r++) {
-      const row = [null, null];
-      players.forEach((author, i) => {
-        const c = countedOf(author, r);
-        if (!c) return;
-        const view = runs.find((v) => v.id === c.id);
-        row[i] = view.score;
-        totals[i] = (totals[i] ?? 0) + view.score;
-      });
-      scores.push(row);
-      if ((row[0] === null || row[1] === null) && openRound === rounds) openRound = r;
-    }
-    const seals = [null, null];
-    if (openRound === rounds && guest) {
-      const byId = new Map(entries.map((e) => [e.id, e]));
-      const chainIncludes2 = (from, target) => {
-        for (let e = from; e && e.author === target.author && e.seq >= target.seq; e = e.prev ? byId.get(e.prev) : void 0) if (e.id === target.id) return true;
-        return false;
-      };
-      players.forEach((author, i) => {
-        const opponent = players[1 - i];
-        const ownFinal = byId.get(countedOf(author, rounds - 1).id);
-        const theirFinal = byId.get(countedOf(opponent, rounds - 1).id);
-        const cps = entries.filter((e) => e.author === author && e.kind === CHECKPOINT_KIND && e.seq > ownFinal.seq).sort((a, b) => a.seq - b.seq || cmp(a.id, b.id));
-        for (const cp of cps) {
-          const deps = Object.entries(cp.deps);
-          if (deps.length !== 1 || deps[0][0] !== opponent) continue;
-          if (chainIncludes2(byId.get(deps[0][1]), theirFinal)) {
-            seals[i] = { id: cp.id, seq: cp.seq, head: deps[0][1] };
-            break;
-          }
-        }
-      });
-    }
-    const winner = openRound < rounds ? null : totals[0] === totals[1] ? "tie" : totals[0] > totals[1] ? host : guest;
-    const cheaters = [...new Set(evidence.flatMap((ev) => ev.type === "equivocation" ? [ev.author] : []))].sort(cmp);
-    const seeds = Array.from({ length: rounds }, (_, r) => seedOf(r));
-    return { matchId: matchId2, rounds, host, guest, extraPlayers: others.slice(1), runs, malformed, scores, totals, seeds, openRound, winner, seals, sealed: seals[0] !== null && seals[1] !== null, cheaters, evidence };
-  }
-
-  // src/match/seal.ts
-  var SealError = class extends Error {
-    constructor(message) {
-      super(message);
-      this.name = "SealError";
+      let bytes;
+      try {
+        bytes = this.reassembler.add({ msgId, index, total, payload });
+      } catch (cause) {
+        if (cause instanceof FrameError) throw new TokenChunkError(cause.message, { cause });
+        throw cause;
+      }
+      if (bytes === null) return null;
+      const token = new TextDecoder().decode(bytes);
+      return decodeToken(token);
     }
   };
-  function sealMatch(store2, identity, matchId2, hlc2) {
-    const view = deriveMatch(store2, matchId2);
-    if (view.openRound < view.rounds || !view.guest) throw new SealError("the match is not finished");
-    const i = identity.id === view.host ? 0 : identity.id === view.guest ? 1 : null;
-    if (i === null) throw new SealError("only a player can seal the match");
-    const existing = view.seals[i];
-    if (existing) return { store: store2, entry: store2.entries.get(existing.id) };
-    const opponent = i === 0 ? view.guest : view.host;
-    const head = headOf(store2, opponent);
-    if (!head) throw new SealError("opponent has no entries");
-    return checkpoint(store2, identity, head.id, hlc2);
-  }
+  var TokenChunkError = class extends Error {
+    constructor(message, options) {
+      super(message, options);
+      this.name = "TokenChunkError";
+    }
+  };
 
   // ../../packages/transports/src/wire.ts
   var ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:";
@@ -2735,532 +2509,1521 @@
   var HAUNT_MAGIC = "HAUNT1";
   var MAGIC_BYTES = new TextEncoder().encode(HAUNT_MAGIC);
 
-  // src/exchange.ts
-  var MAX_TOKEN_CHARS = 2e5;
-  var MAX_TOKEN_ENTRIES = 2e3;
-  var ExchangeError = class extends Error {
-    constructor(message, options) {
-      super(message, options);
-      this.name = "ExchangeError";
-    }
-  };
-  function ownEntries(store2, me2, alreadySent) {
-    return [...store2.entries.values()].filter((e) => e.author === me2 && !alreadySent?.entries.has(e.id)).sort((a, b) => a.seq - b.seq || (a.id < b.id ? -1 : 1));
+  // ../../packages/transports/src/acoustic.ts
+  var SYMBOL_SEC = 0.04;
+  var BASE_HZ = 1500;
+  var STEP_HZ = 100;
+  var TONES = 16;
+  var PREAMBLE = [3, 12, 0, 15, 6, 9];
+  var MAX_BODY = 255;
+  var MIN_BODY = 5;
+  var LEAD_SEC = 0.1;
+  var TAIL_SEC = 0.1;
+  var AMPLITUDE = 0.8;
+  var symbolLen = (rate) => Math.round(rate * SYMBOL_SEC);
+  var crc16 = (bytes) => parseInt(crc32Hex(bytes), 16) & 65535;
+  function frameToBody(f) {
+    const id = new TextEncoder().encode(f.msgId);
+    if (id.length > 255) throw new RangeError("msgId too long for acoustic transport");
+    if (f.index > 65535 || f.total > 65535) throw new RangeError("index/total exceed 16 bits");
+    const body = new Uint8Array(1 + id.length + 4 + f.payload.length);
+    if (body.length > MAX_BODY) throw new RangeError(`acoustic frame is ${body.length} bytes, max ${MAX_BODY}`);
+    body[0] = id.length;
+    body.set(id, 1);
+    const v = new DataView(body.buffer);
+    v.setUint16(1 + id.length, f.index);
+    v.setUint16(3 + id.length, f.total);
+    body.set(f.payload, 5 + id.length);
+    return body;
   }
-  function exportMessage(store2, me2, alreadySent) {
-    return alreadySent ? deltaMessage(ownEntries(store2, me2, alreadySent)) : fullMessage(storeOf(ownEntries(store2, me2)));
-  }
-  function exportToken(store2, me2, alreadySent) {
-    return encodeToken(exportMessage(store2, me2, alreadySent));
-  }
-  function importMessage(store2, msg, cache) {
-    if (msg.type === "summary") throw new ExchangeError("a summary token carries no entries");
+  function bodyToFrame(body) {
+    const idLen = body[0];
+    if (idLen === void 0 || body.length < 5 + idLen) return null;
+    let msgId;
     try {
-      if (!Array.isArray(msg.entries) || msg.entries.length > MAX_TOKEN_ENTRIES) throw new ExchangeError("token holds too many or no entries");
-      const merged = merge(store2, storeOf(msg.entries), cache);
-      const added = [...merged.store.entries.keys()].filter((id) => !store2.entries.has(id)).sort();
-      return { store: merged.store, added, rejected: merged.rejected };
-    } catch (e) {
-      if (e instanceof ExchangeError) throw e;
-      throw new ExchangeError("token holds malformed entries", { cause: e });
+      msgId = new TextDecoder("utf-8", { fatal: true }).decode(body.subarray(1, 1 + idLen));
+    } catch {
+      return null;
     }
+    const v = new DataView(body.buffer, body.byteOffset, body.byteLength);
+    const index = v.getUint16(1 + idLen);
+    const total = v.getUint16(3 + idLen);
+    if (total < 1 || index >= total) return null;
+    return { msgId, index, total, payload: body.slice(5 + idLen) };
   }
-  function importToken(store2, text, cache) {
-    const trimmed = text.trim();
-    if (trimmed.length > MAX_TOKEN_CHARS) throw new ExchangeError("token is too long");
-    let msg;
-    try {
-      msg = decodeToken(trimmed);
-    } catch (e) {
-      if (e instanceof TokenError) throw new ExchangeError(e.message, { cause: e });
-      throw e;
+  function packetSymbols(body) {
+    const inner = new Uint8Array(1 + body.length);
+    inner[0] = body.length;
+    inner.set(body, 1);
+    const crc = crc16(inner);
+    const bytes = [...inner, crc >> 8, crc & 255];
+    const out = [...PREAMBLE];
+    for (const b of bytes) out.push(b >> 4, b & 15);
+    return out;
+  }
+  function acousticDuration(f) {
+    const body = frameToBody(f);
+    return LEAD_SEC + TAIL_SEC + (PREAMBLE.length + 2 * (body.length + 3)) * SYMBOL_SEC;
+  }
+  function modulateFrame(f, rate) {
+    const symbols = packetSymbols(frameToBody(f));
+    const n = symbolLen(rate);
+    const lead = Math.round(rate * LEAD_SEC);
+    const tail = Math.round(rate * TAIL_SEC);
+    const out = new Float32Array(lead + symbols.length * n + tail);
+    const ramp = Math.round(rate * 3e-3);
+    symbols.forEach((s, i) => {
+      const w = 2 * Math.PI * (BASE_HZ + s * STEP_HZ) / rate;
+      const base = lead + i * n;
+      for (let k = 0; k < n; k++) {
+        const edge = Math.min(k, n - 1 - k);
+        const env = edge < ramp ? 0.5 - 0.5 * Math.cos(Math.PI * edge / ramp) : 1;
+        out[base + k] = AMPLITUDE * env * Math.sin(w * k);
+      }
+    });
+    return out;
+  }
+  var AcousticDemodulator = class _AcousticDemodulator {
+    constructor(rate) {
+      this.rate = rate;
+      this.n = symbolLen(rate);
+      this.coeff = new Float64Array(TONES);
+      for (let t = 0; t < TONES; t++) this.coeff[t] = 2 * Math.cos(2 * Math.PI * (BASE_HZ + t * STEP_HZ) / rate);
     }
-    return importMessage(store2, msg, cache);
-  }
-  var LINK_KEY = "t=";
-  function tokenLink(base, token) {
-    return `${base.split("#")[0]}#${LINK_KEY}${token}`;
-  }
-  function tokenFromHash(hash) {
-    const h3 = hash.startsWith("#") ? hash.slice(1) : hash;
-    return h3.startsWith(LINK_KEY) && h3.length > LINK_KEY.length ? h3.slice(LINK_KEY.length) : null;
-  }
-
-  // src/ui/input.ts
-  var KEYS = {
-    ArrowLeft: LEFT,
-    KeyA: LEFT,
-    ArrowRight: RIGHT,
-    KeyD: RIGHT,
-    Space: FIRE,
-    ArrowUp: FIRE,
-    KeyW: FIRE
+    buf = new Float32Array(0);
+    pos = 0;
+    /** True once `pos` sits exactly on a packet start; later blocks then only wait for the rest of it. */
+    locked = false;
+    n;
+    coeff;
+    /** Forget buffered audio, e.g. after the device played its own sound. */
+    reset() {
+      this.buf = new Float32Array(0);
+      this.pos = 0;
+      this.locked = false;
+    }
+    power(start2) {
+      const out = new Float64Array(TONES);
+      const { n, buf } = this;
+      for (let t = 0; t < TONES; t++) {
+        const c = this.coeff[t];
+        let s1 = 0;
+        let s2 = 0;
+        for (let k = 0; k < n; k++) {
+          const s0 = buf[start2 + k] + c * s1 - s2;
+          s2 = s1;
+          s1 = s0;
+        }
+        out[t] = s1 * s1 + s2 * s2 - c * s1 * s2;
+      }
+      return out;
+    }
+    static share(p, tone) {
+      let sum = 0;
+      for (const x of p) sum += x;
+      return sum > 0 ? p[tone] / sum : 0;
+    }
+    preambleScore(start2) {
+      let score = 0;
+      for (let i = 0; i < PREAMBLE.length; i++) score += _AcousticDemodulator.share(this.power(start2 + i * this.n), PREAMBLE[i]);
+      return score / PREAMBLE.length;
+    }
+    static nibble(p) {
+      let best = 0;
+      for (let t = 1; t < TONES; t++) if (p[t] > p[best]) best = t;
+      return best;
+    }
+    push(samples) {
+      const joined = new Float32Array(this.buf.length - this.pos + samples.length);
+      joined.set(this.buf.subarray(this.pos));
+      joined.set(samples, this.buf.length - this.pos);
+      this.buf = joined;
+      this.pos = 0;
+      const { n } = this;
+      const quarter = Math.max(1, n >> 2);
+      const out = [];
+      const coarse = PREAMBLE.length * n + n;
+      for (; ; ) {
+        if (!this.locked) {
+          if (this.pos + n > this.buf.length) break;
+          let rms = 0;
+          for (let k = 0; k < n; k++) rms += this.buf[this.pos + k] ** 2;
+          rms = Math.sqrt(rms / n);
+          if (rms < 5e-3 || _AcousticDemodulator.share(this.power(this.pos), PREAMBLE[0]) < 0.5) {
+            this.pos += quarter;
+            continue;
+          }
+          if (this.pos + coarse + n > this.buf.length) break;
+          let start3 = this.pos;
+          let best = -1;
+          const fine = Math.max(1, n >> 4);
+          for (let s = this.pos; s < this.pos + n; s += fine) {
+            const sc = this.preambleScore(s);
+            if (sc > best) {
+              best = sc;
+              start3 = s;
+            }
+          }
+          const tight = Math.max(1, n >> 6);
+          for (let s = Math.max(0, start3 - fine); s <= start3 + fine; s += tight) {
+            if (s + coarse > this.buf.length) break;
+            const sc = this.preambleScore(s);
+            if (sc > best) {
+              best = sc;
+              start3 = s;
+            }
+          }
+          if (best < 0.6) {
+            this.pos += quarter;
+            continue;
+          }
+          this.pos = start3;
+          this.locked = true;
+        }
+        const start2 = this.pos;
+        const headerEnd = start2 + (PREAMBLE.length + 2) * n;
+        if (headerEnd > this.buf.length) break;
+        const sym = (i) => _AcousticDemodulator.nibble(this.power(start2 + i * n));
+        const p0 = PREAMBLE.length;
+        const len = sym(p0) << 4 | sym(p0 + 1);
+        if (len < MIN_BODY) {
+          this.locked = false;
+          this.pos = start2 + n;
+          continue;
+        }
+        const total = p0 + 2 + 2 * (len + 2);
+        if (start2 + total * n > this.buf.length) break;
+        const bytes = new Uint8Array(len + 3);
+        bytes[0] = len;
+        for (let i = 0; i < len + 2; i++) bytes[1 + i] = sym(p0 + 2 + 2 * i) << 4 | sym(p0 + 3 + 2 * i);
+        const inner = bytes.subarray(0, len + 1);
+        const crc = bytes[len + 1] << 8 | bytes[len + 2];
+        const f = crc === crc16(inner) ? bodyToFrame(inner.subarray(1)) : null;
+        this.locked = false;
+        if (f) {
+          out.push(f);
+          this.pos = start2 + total * n;
+        } else {
+          this.pos = start2 + n;
+        }
+      }
+      return out;
+    }
   };
-  function keyBit(code) {
-    return Object.hasOwn(KEYS, code) ? KEYS[code] : 0;
-  }
-  var InputRecorder = class {
-    #held = /* @__PURE__ */ new Set();
-    #masks = [];
-    keyDown(code) {
-      const b = keyBit(code);
-      if (b) this.#held.add(b);
+  var AcousticTransport = class {
+    constructor(io) {
+      this.io = io;
+      this.demod = new AcousticDemodulator(io.sampleRate);
+      this.unsubscribe = io.onSamples((block) => {
+        if (this.closed || this.playing) return;
+        for (const f of this.demod.push(block)) {
+          const w = this.waiters.shift();
+          if (w) w(f);
+          else this.queue.push(f);
+        }
+      });
     }
-    keyUp(code) {
-      const b = keyBit(code);
-      if (b) this.#held.delete(b);
-    }
-    /** On-screen button: pass LEFT, RIGHT or FIRE. */
-    press(bit, down) {
-      if (bit !== LEFT && bit !== RIGHT && bit !== FIRE) return;
-      if (down) this.#held.add(bit);
-      else this.#held.delete(bit);
-    }
-    /** Window lost focus: release everything so a key can't stick. */
-    releaseAll() {
-      this.#held.clear();
-    }
-    /** Call once per sim tick. Records and returns the current mask. Stops recording at MAX_TICKS. */
-    sample() {
-      let m = 0;
-      for (const b of this.#held) m |= b;
-      if (this.#masks.length < MAX_TICKS) this.#masks.push(m);
-      return m;
-    }
-    get ticks() {
-      return this.#masks.length;
-    }
-    /** The recorded log, run-length encoded. */
-    runs() {
-      return rleEncode(this.#masks);
-    }
-  };
-
-  // src/ui/render.ts
-  var DRACULA = {
-    bg: "#15101c",
-    invader: "#bd93f9",
-    player: "#50fa7b",
-    shot: "#f8f8f2",
-    bomb: "#ff5555",
-    text: "#f8f8f2"
-  };
-  function rect(ctx, color, x, y, w, h3) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h3);
-  }
-  function drawActors(ctx, s, p = DRACULA) {
-    for (let row = 0; row < ROWS; row++)
-      for (let col = 0; col < COLS; col++)
-        if ((s.alive >>> row * COLS + col & 1) === 1)
-          rect(ctx, p.invader, s.fx + col * CELL_W, s.fy + row * CELL_H, INV_W, INV_H);
-    rect(ctx, p.player, s.px, PLAYER_Y, PLAYER_W, PLAYER_H);
-    if (s.shot.length === 2) rect(ctx, p.shot, s.shot[0], s.shot[1], 1, 4);
-    for (const b of s.bombs) rect(ctx, p.bomb, b[0], b[1], 1, 4);
-  }
-  function drawFrame(ctx, s, p = DRACULA) {
-    ctx.globalAlpha = 1;
-    rect(ctx, p.bg, 0, 0, W2, H);
-    drawActors(ctx, s, p);
-    ctx.fillStyle = p.text;
-    ctx.fillText(`${s.score}`, 2, 8);
-    for (let i = 0; i < s.lives; i++) rect(ctx, p.player, W2 - 10 * (i + 1), 2, PLAYER_W, 3);
-  }
-
-  // src/ui/ghost.ts
-  var GHOST_COLOR = "#8be9fd";
-  var GHOST_ALPHA = 0.4;
-  function ghostFrames(seed, inputs) {
-    checkRuns(inputs);
-    const frames = [initialState(seed)];
-    for (const mask of rleDecode(inputs)) frames.push(step(frames[frames.length - 1], mask));
-    return frames;
-  }
-  function ghostAt(frames, tick) {
-    return frames[Math.min(Math.max(0, tick), frames.length - 1)];
-  }
-  function pickGhost(store2, view, me2, round) {
-    const opponent = me2 === view.host ? view.guest : me2 === view.guest ? view.host : null;
-    if (opponent === null) return null;
-    for (const r of [round, round - 1]) {
-      if (r < 0 || r >= view.rounds) continue;
-      const seed = view.seeds[r];
-      const run = view.runs.find((x) => x.author === opponent && x.round === r && x.counted && x.flag === "ok");
-      const entry = run && store2.entries.get(run.id);
-      if (seed == null || !entry) continue;
-      return { round: r, author: opponent, frames: ghostFrames(seed, parseRunBody(entry.body).inputs) };
-    }
-    return null;
-  }
-  function drawGhost(ctx, s) {
-    const before = ctx.globalAlpha;
-    ctx.globalAlpha = GHOST_ALPHA;
-    ctx.fillStyle = GHOST_COLOR;
-    ctx.fillRect(s.px, PLAYER_Y, PLAYER_W, PLAYER_H);
-    if (s.shot.length === 2) ctx.fillRect(s.shot[0], s.shot[1], 1, 4);
-    ctx.globalAlpha = before;
-  }
-
-  // src/app/model.ts
-  var short = (id) => id.slice(0, 8);
-  function matchIds(store2) {
-    const out = [];
-    for (const e of store2.entries.values()) {
-      if (e.kind !== MATCH_KIND) continue;
+    closed = false;
+    playing = false;
+    chain = Promise.resolve();
+    queue = [];
+    waiters = [];
+    demod;
+    unsubscribe;
+    send(f) {
+      if (this.closed) return Promise.reject(new TransportClosedError());
+      let samples;
       try {
-        parseMatchBody(e.body);
-        out.push(e.id);
+        samples = modulateFrame(f, this.io.sampleRate);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+      const run = async () => {
+        if (this.closed) throw new TransportClosedError();
+        this.playing = true;
+        try {
+          await this.io.play(samples);
+        } finally {
+          this.demod.reset();
+          this.playing = false;
+        }
+      };
+      const result = this.chain.then(run);
+      this.chain = result.catch(() => {
+      });
+      return result;
+    }
+    receive() {
+      const self = this;
+      return {
+        [Symbol.asyncIterator]() {
+          return {
+            async next() {
+              if (self.closed && self.queue.length === 0) return { value: void 0, done: true };
+              const queued = self.queue.shift();
+              if (queued) return { value: queued, done: false };
+              const f = await new Promise((resolve) => self.waiters.push(resolve));
+              return f === null ? { value: void 0, done: true } : { value: f, done: false };
+            }
+          };
+        }
+      };
+    }
+    async close() {
+      if (this.closed) return;
+      this.closed = true;
+      this.unsubscribe();
+      const waiters = this.waiters;
+      this.waiters = [];
+      for (const w of waiters) w(null);
+    }
+  };
+
+  // ../../packages/transports/src/app-shell.ts
+  function byId(id) {
+    const node = document.getElementById(id);
+    if (!node) throw new Error(`missing element #${id}`);
+    return node;
+  }
+  function registerServiceWorker(options = {}) {
+    if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+    const sw = navigator.serviceWorker;
+    const hadController = !!sw.controller;
+    if (options.onUpdate) {
+      const onUpdate = options.onUpdate;
+      sw.addEventListener("controllerchange", () => {
+        if (hadController) onUpdate();
+      });
+    }
+    sw.register("./sw.js").then((reg) => {
+      const every = options.checkEveryMs;
+      if (every === void 0) return;
+      const check = () => {
+        reg.update().catch(() => {
+        });
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) check();
+      });
+      setInterval(check, every);
+      check();
+    }).catch(() => {
+    });
+  }
+
+  // ../../packages/transports/src/audio-device.ts
+  async function openAudio() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("This browser cannot use the microphone here. Open the page from localhost or https.");
+    }
+    const Ctx = window.AudioContext ?? window.webkitAudioContext;
+    const ctx = new Ctx();
+    await ctx.resume();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+    });
+    const source = ctx.createMediaStreamSource(stream);
+    const tap = ctx.createScriptProcessor(4096, 1, 1);
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    const out = ctx.createGain();
+    out.gain.value = 0.7;
+    out.connect(ctx.destination);
+    const listeners = /* @__PURE__ */ new Set();
+    let level = 0;
+    tap.onaudioprocess = (e) => {
+      const block = new Float32Array(e.inputBuffer.getChannelData(0));
+      let peak = 0;
+      for (const v of block) peak = Math.max(peak, Math.abs(v));
+      level = peak;
+      for (const cb of listeners) cb(block);
+    };
+    source.connect(tap);
+    tap.connect(mute);
+    mute.connect(ctx.destination);
+    return {
+      sampleRate: ctx.sampleRate,
+      level: () => level,
+      setVolume: (v) => {
+        out.gain.value = Math.min(1, Math.max(0, v));
+      },
+      play(samples) {
+        return new Promise((resolve) => {
+          const buf = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+          buf.getChannelData(0).set(samples);
+          const node = ctx.createBufferSource();
+          node.buffer = buf;
+          node.connect(out);
+          node.onended = () => setTimeout(resolve, 150);
+          node.start();
+        });
+      },
+      onSamples(cb) {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      close() {
+        stream.getTracks().forEach((t) => t.stop());
+        void ctx.close();
+      }
+    };
+  }
+
+  // ../../packages/transports/src/byte-codec.ts
+  var enc2 = new TextEncoder();
+  var dec2 = new TextDecoder("utf-8", { fatal: true });
+  var ByteWriter = class {
+    bytes = [];
+    varint(n) {
+      if (!Number.isSafeInteger(n) || n < 0) throw new RangeError("varint must be a non-negative safe integer");
+      while (n >= 128) {
+        this.bytes.push(n % 128 | 128);
+        n = Math.floor(n / 128);
+      }
+      this.bytes.push(n);
+    }
+    raw(b) {
+      for (const x of b) this.bytes.push(x);
+    }
+    string(s) {
+      const b = enc2.encode(s);
+      this.varint(b.length);
+      this.raw(b);
+    }
+    done() {
+      return Uint8Array.from(this.bytes);
+    }
+  };
+  var ByteReader = class {
+    /** `fail` builds the error thrown for malformed input, so an app can keep its own error type. */
+    constructor(buf, fail = (m) => new Error(m)) {
+      this.buf = buf;
+      this.fail = fail;
+    }
+    pos = 0;
+    byte() {
+      if (this.pos >= this.buf.length) throw this.fail("unexpected end");
+      return this.buf[this.pos++];
+    }
+    varint() {
+      let result = 0;
+      let mul = 1;
+      for (; ; ) {
+        const b = this.byte();
+        result += (b & 127) * mul;
+        if (!Number.isSafeInteger(result)) throw this.fail("number too large");
+        if ((b & 128) === 0) return result;
+        mul *= 128;
+      }
+    }
+    take(n) {
+      if (n > this.buf.length - this.pos) throw this.fail("unexpected end");
+      const s = this.buf.slice(this.pos, this.pos + n);
+      this.pos += n;
+      return s;
+    }
+    string() {
+      const bytes = this.take(this.varint());
+      try {
+        return dec2.decode(bytes);
+      } catch {
+        throw this.fail("invalid text");
+      }
+    }
+    /** A count that must fit in what is left of the buffer (each item takes at least one byte). */
+    count() {
+      const n = this.varint();
+      if (n > this.buf.length - this.pos) throw this.fail("count larger than message");
+      return n;
+    }
+    get done() {
+      return this.pos === this.buf.length;
+    }
+  };
+
+  // ../../packages/transports/src/link.ts
+  var LinkError = class extends Error {
+    constructor(message) {
+      super(message);
+      this.name = "LinkError";
+    }
+  };
+  var DEFAULT_LINK = {
+    payloadBytes: 96,
+    idleMs: 2500,
+    ackWaitMs: 6e3,
+    maxPolls: 6,
+    listenMs: 9e4,
+    random: Math.random
+  };
+  var MAX_FRAMES = 1024;
+  var bitmapOf = (total, have) => {
+    const b = new Uint8Array(Math.ceil(total / 8));
+    for (const i of have) b[i >> 3] |= 1 << (i & 7);
+    return b;
+  };
+  var SoundLink = class {
+    constructor(transport2, options = {}) {
+      this.transport = transport2;
+      this.o = { ...DEFAULT_LINK, ...options };
+      void this.pump();
+    }
+    o;
+    incoming = /* @__PURE__ */ new Map();
+    /** blob -> bitmap of frames the peer says it holds, and how many acks have arrived. */
+    acks = /* @__PURE__ */ new Map();
+    waiters = /* @__PURE__ */ new Set();
+    closed = false;
+    /** Forgets every blob heard or acknowledged so far. Call before starting a new sync on a link that has been used. */
+    reset() {
+      for (const s of this.incoming.values()) if (s.idle) clearTimeout(s.idle);
+      this.incoming.clear();
+      this.acks.clear();
+      this.wake();
+    }
+    /** Stops timers. The caller still owns (and closes) the transport. */
+    close() {
+      this.closed = true;
+      for (const s of this.incoming.values()) if (s.idle) clearTimeout(s.idle);
+      this.wake();
+    }
+    wake() {
+      const w = this.waiters;
+      this.waiters = /* @__PURE__ */ new Set();
+      for (const f of w) f();
+    }
+    /** Resolves true once `pred` holds, false after `ms` without it. */
+    async until(pred, ms) {
+      const end = Date.now() + ms;
+      while (!pred()) {
+        if (this.closed) throw new TransportClosedError();
+        const left = end - Date.now();
+        if (left <= 0) return false;
+        await new Promise((resolve) => {
+          const t = setTimeout(done, left);
+          const self = this;
+          function done() {
+            clearTimeout(t);
+            self.waiters.delete(done);
+            resolve();
+          }
+          this.waiters.add(done);
+        });
+      }
+      return true;
+    }
+    async pump() {
+      try {
+        for await (const f of this.transport.receive()) this.hear(f);
       } catch {
       }
     }
-    return out.sort();
-  }
-  function nextAction(view, me2) {
-    const i = me2 === view.host ? 0 : me2 === view.guest ? 1 : null;
-    const isGuestCandidate = i === null && view.guest === null;
-    if (i === null && !isGuestCandidate) return { kind: "spectate" };
-    const slot = i ?? 1;
-    if (view.openRound >= view.rounds) {
-      if (i === null) return { kind: "spectate" };
-      return view.seals[slot] ? { kind: "done" } : { kind: "seal" };
+    hear(f) {
+      const kind = f.msgId[0];
+      const blob = Number(f.msgId.slice(1));
+      if (!Number.isInteger(blob) || blob < 0) return;
+      if (kind === "a") {
+        const prev = this.acks.get(blob);
+        const merged = new Uint8Array(Math.max(prev?.bitmap.length ?? 0, f.payload.length));
+        merged.set(prev?.bitmap ?? []);
+        f.payload.forEach((b, i) => merged[i] |= b);
+        this.acks.set(blob, { bitmap: merged, count: (prev?.count ?? 0) + 1 });
+        this.wake();
+      } else if (kind === "d" || kind === "e") {
+        this.hearData(blob, f, kind === "e");
+      }
     }
-    const r = view.openRound;
-    const mine = view.scores[r][slot];
-    return mine === null ? { kind: "play", round: r } : { kind: "wait", round: r };
+    hearData(blob, f, endOfBurst) {
+      if (f.total < 1 || f.total > MAX_FRAMES || f.index >= f.total) return;
+      let st = this.incoming.get(blob);
+      if (!st) this.incoming.set(blob, st = { total: f.total, parts: /* @__PURE__ */ new Map(), done: null, idle: null });
+      if (st.total !== f.total) return;
+      const dup = st.parts.has(f.index);
+      if (!dup) st.parts.set(f.index, f.payload);
+      if (st.idle) clearTimeout(st.idle);
+      st.idle = null;
+      this.o.onProgress?.({ type: "receive", blob, have: st.parts.size, total: st.total });
+      const complete = st.parts.size === st.total;
+      if (complete && !st.done) {
+        const chunks = [...st.parts.entries()].sort(([a], [b]) => a - b).map(([, p]) => p);
+        const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+        let at = 0;
+        for (const c of chunks) {
+          out.set(c, at);
+          at += c.length;
+        }
+        st.done = out;
+        this.o.onProgress?.({ type: "received", blob, bytes: out.length });
+      }
+      if (complete || endOfBurst || dup) {
+        this.answer(blob, st);
+      } else {
+        const s = st;
+        st.idle = setTimeout(() => {
+          s.idle = null;
+          this.answer(blob, s);
+        }, this.o.idleMs);
+      }
+      this.wake();
+    }
+    answer(blob, st) {
+      if (this.closed) return;
+      const payload = bitmapOf(st.total, st.parts.keys());
+      this.transport.send({ msgId: `a${blob}`, index: 0, total: 1, payload }).catch(() => {
+      });
+    }
+    peerPast(blob) {
+      for (const b of this.incoming.keys()) if (b > blob) return true;
+      for (const b of this.acks.keys()) if (b > blob) return true;
+      return false;
+    }
+    /**
+     * Sends `bytes` as blob `blob` until the listener holds every frame.
+     * Returns the number of rounds used. Throws LinkError after `maxPolls`
+     * unanswered waits.
+     */
+    async send(blob, bytes) {
+      const frames = frame(bytes, this.o.payloadBytes, `d${blob}`);
+      if (frames.length > MAX_FRAMES) throw new LinkError("message too large for the sound link; use a token");
+      let want = frames.map((f) => f.index);
+      let polls = 0;
+      let round = 0;
+      for (; ; ) {
+        const before = this.acks.get(blob)?.count ?? 0;
+        let n = 0;
+        for (const i of want) {
+          const f = frames[i];
+          const last = n === want.length - 1;
+          await this.transport.send({ ...f, msgId: `${last ? "e" : "d"}${blob}` });
+          this.o.onProgress?.({ type: "send", blob, frames: ++n, total: want.length, round });
+        }
+        const wait = this.o.ackWaitMs * (1 + this.o.random() / 2);
+        const answered = await this.until(() => (this.acks.get(blob)?.count ?? 0) > before || this.peerPast(blob), wait);
+        if (this.peerPast(blob)) {
+          this.o.onProgress?.({ type: "sent", blob, bytes: bytes.length, rounds: round + 1 });
+          return round + 1;
+        }
+        if (!answered) {
+          if (++polls > this.o.maxPolls) throw new LinkError("the other phone did not answer");
+          this.o.onProgress?.({ type: "poll", blob, polls });
+          want = [want[want.length - 1]];
+          round++;
+          continue;
+        }
+        polls = 0;
+        const bitmap = this.acks.get(blob).bitmap;
+        const missing = frames.map((f) => f.index).filter((i) => !((bitmap[i >> 3] ?? 0) & 1 << (i & 7)));
+        this.o.onProgress?.({ type: "acked", blob, have: frames.length - missing.length, total: frames.length });
+        if (missing.length === 0) {
+          this.o.onProgress?.({ type: "sent", blob, bytes: bytes.length, rounds: round + 1 });
+          return round + 1;
+        }
+        want = missing;
+        round++;
+      }
+    }
+    /** Waits for blob `blob` to arrive complete. Throws LinkError after `listenMs` of silence. */
+    async receive(blob) {
+      for (; ; ) {
+        const st = this.incoming.get(blob);
+        if (st?.done) return st.done;
+        const had = st?.parts.size ?? 0;
+        const advanced = await this.until(() => (this.incoming.get(blob)?.parts.size ?? 0) > had, this.o.listenMs);
+        if (!advanced) throw new LinkError("nothing heard from the other phone");
+      }
+    }
+  };
+
+  // ../../packages/transports/src/index.ts
+  var TransportClosedError = class extends Error {
+    constructor(message = "transport is closed") {
+      super(message);
+      this.name = "TransportClosedError";
+    }
+  };
+
+  // src/kinds.ts
+  var CLAIM = "claim";
+  var ACK = "ack";
+  var DISPUTE = "dispute";
+  var MAX_NOTE = 80;
+  var MAX_REASON = 80;
+  var isId = (v) => v instanceof Uint8Array && v.length === 32;
+  var isAmount = (n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  function claimBody(b) {
+    if (!isAmount(b.amount)) throw new RangeError("amount must be a non-negative whole number");
+    if (b.note.length > MAX_NOTE) throw new RangeError(`note is longer than ${MAX_NOTE} characters`);
+    const v = { a: b.amount, n: b.note };
+    if (b.to !== null) v.t = hexToBytes2(b.to);
+    return encode(v);
   }
-  function summarize2(e) {
-    const base = { id: e.id, author: e.author, seq: e.seq, kind: e.kind };
-    if (e.kind !== RUN_KIND) return base;
+  function parse(body) {
     try {
-      const b = parseRunBody(e.body);
-      return { ...base, round: b.round, score: b.score };
+      const v = decode(body);
+      return v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof Uint8Array) ? v : null;
     } catch {
-      return base;
+      return null;
     }
   }
-  function describeEvidence(ev) {
+  function readClaim(body) {
+    const v = parse(body);
+    if (!v || !isAmount(v.a) || typeof v.n !== "string" || v.n.length > MAX_NOTE) return null;
+    if (v.t !== void 0 && !isId(v.t)) return null;
+    return { amount: v.a, note: v.n, to: v.t === void 0 ? null : bytesToHex2(v.t) };
+  }
+  function ackBody(claimId) {
+    return encode({ c: hexToBytes2(claimId) });
+  }
+  function disputeBody(claimId, reason) {
+    if (reason.length > MAX_REASON) throw new RangeError(`reason is longer than ${MAX_REASON} characters`);
+    return encode({ c: hexToBytes2(claimId), r: reason });
+  }
+  function readResponse(kind, body) {
+    const v = parse(body);
+    if (!v || !isId(v.c)) return null;
+    if (kind === ACK) return Object.keys(v).length === 1 ? { claim: bytesToHex2(v.c), reason: "" } : null;
+    if (kind === DISPUTE) return typeof v.r === "string" && v.r.length <= MAX_REASON ? { claim: bytesToHex2(v.c), reason: v.r } : null;
+    return null;
+  }
+  function nextHlc(store, identity, wallNow) {
+    const wall0 = Math.max(0, Math.floor(wallNow));
+    const last = headOf(store, identity.id);
+    if (!last || wall0 > last.hlc.wall) return { wall: wall0, counter: 0 };
+    return { wall: last.hlc.wall, counter: last.hlc.counter + 1 };
+  }
+  function addClaim(store, me, body, wallNow) {
+    return append(store, me, { kind: CLAIM, body: claimBody(body), hlc: nextHlc(store, me, wallNow) });
+  }
+  function requireClaim(store, claimId) {
+    const c = store.entries.get(claimId);
+    if (!c || c.kind !== CLAIM || !readClaim(c.body)) throw new Error("no such claim");
+    return c;
+  }
+  function addAck(store, me, claimId, wallNow) {
+    const c = requireClaim(store, claimId);
+    if (c.author === me.id) throw new Error("you cannot acknowledge your own claim");
+    return append(store, me, { kind: ACK, body: ackBody(claimId), hlc: nextHlc(store, me, wallNow) });
+  }
+  function addDispute(store, me, claimId, reason, wallNow) {
+    const c = requireClaim(store, claimId);
+    if (c.author === me.id) throw new Error("you cannot dispute your own claim");
+    return append(store, me, { kind: DISPUTE, body: disputeBody(claimId, reason), hlc: nextHlc(store, me, wallNow) });
+  }
+
+  // src/derive.ts
+  function deriveClaims(store) {
+    const claims = /* @__PURE__ */ new Map();
+    for (const e of store.entries.values()) {
+      if (e.kind !== CLAIM) continue;
+      const body = readClaim(e.body);
+      if (body) claims.set(e.id, { entry: e, body });
+    }
+    const latest = /* @__PURE__ */ new Map();
+    for (const e of store.entries.values()) {
+      if (e.kind !== ACK && e.kind !== DISPUTE) continue;
+      const r = readResponse(e.kind, e.body);
+      const c = r && claims.get(r.claim);
+      if (!r || !c || e.author === c.entry.author) continue;
+      if (c.body.to !== null && e.author !== c.body.to) continue;
+      let byAuthor = latest.get(r.claim);
+      if (!byAuthor) latest.set(r.claim, byAuthor = /* @__PURE__ */ new Map());
+      const cur = byAuthor.get(e.author);
+      if (!cur || e.seq > cur.seq || e.seq === cur.seq && e.id < cur.id) {
+        byAuthor.set(e.author, { seq: e.seq, id: e.id, kind: e.kind, reason: r.reason });
+      }
+    }
+    const position = new Map(order(store).map((e, i) => [e.id, i]));
+    const out = [];
+    for (const { entry, body } of claims.values()) {
+      const answers = [...(latest.get(entry.id) ?? /* @__PURE__ */ new Map()).entries()].sort(([a], [b]) => a < b ? -1 : 1);
+      const ackedBy = answers.filter(([, a]) => a.kind === ACK).map(([k]) => k);
+      const disputedBy = answers.filter(([, a]) => a.kind === DISPUTE).map(([k, a]) => ({ author: k, reason: a.reason }));
+      out.push({
+        id: entry.id,
+        author: entry.author,
+        to: body.to,
+        counterparty: body.to ?? ackedBy[0] ?? disputedBy[0]?.author ?? null,
+        amount: body.amount,
+        note: body.note,
+        status: disputedBy.length > 0 ? "disputed" : ackedBy.length > 0 ? "agreed" : "pending",
+        ackedBy,
+        disputedBy,
+        hlc: { wall: entry.hlc.wall, counter: entry.hlc.counter }
+      });
+    }
+    return out.sort((a, b) => position.get(a.id) - position.get(b.id));
+  }
+  function balance(claims, me) {
+    let owedToMe = 0;
+    let iOwe = 0;
+    const byPeer = {};
+    for (const c of claims) {
+      if (c.status !== "agreed") continue;
+      if (c.author === me && c.counterparty !== null) {
+        owedToMe += c.amount;
+        byPeer[c.counterparty] = (byPeer[c.counterparty] ?? 0) + c.amount;
+      } else if (c.counterparty === me) {
+        iOwe += c.amount;
+        byPeer[c.author] = (byPeer[c.author] ?? 0) - c.amount;
+      }
+    }
+    return { owedToMe, iOwe, net: owedToMe - iOwe, byPeer };
+  }
+
+  // src/report.ts
+  function classify(ev) {
     switch (ev.type) {
       case "equivocation":
-        return { type: ev.type, text: `CHEATER: ${short(ev.author)} signed two different entries at seq ${ev.seq} (${short(ev.ids[0])}, ${short(ev.ids[1])}).` };
-      case "broken-link":
-        return { type: ev.type, text: `Broken link at ${short(ev.id)}: an earlier entry of this author is missing or was changed.` };
-      case "bad-signature":
-        return { type: ev.type, text: `Bad signature on ${short(ev.id)}. The entry is ignored.` };
-      case "bad-id":
-        return { type: ev.type, text: `Entry ${short(ev.id)} does not match its own id. It was edited. The entry is ignored.` };
+        return { kind: "equivocation", evidence: ev, culprit: ev.author };
       case "contradicts-checkpoint":
-        return { type: ev.type, text: `${short(ev.author)} rewrote history: the log no longer matches checkpoint ${short(ev.checkpoint)}.` };
+        return { kind: "rewrote-history", evidence: ev, culprit: ev.author };
+      case "broken-link":
+        return { kind: "missing-link", evidence: ev, culprit: null };
+      default:
+        return { kind: "tampered", evidence: ev, culprit: null };
     }
   }
-  function resultModel(store2, matchId2, me2) {
-    const view = deriveMatch(store2, matchId2);
-    const slot = me2 === view.host ? 0 : 1;
-    const other = 1 - slot;
-    const rows = view.scores.map((s, round) => ({
-      round,
-      mine: s[slot],
-      theirs: s[other],
-      flags: view.runs.filter((r) => r.round === round && r.flag !== "ok").map((r) => ({ who: r.author === me2 ? "me" : "them", flag: r.flag, ...r.reason ? { reason: r.reason } : {} }))
+  function findings(store, rejected, cache) {
+    const all = /* @__PURE__ */ new Map();
+    for (const ev of [...rejected, ...verifyStore(store, cache)]) all.set(evidenceKey(ev), ev);
+    return [...all.entries()].sort(([a], [b]) => a < b ? -1 : 1).map(([, ev]) => classify(ev));
+  }
+  function sealPeer(store, identity, peer, wallNow) {
+    const theirs = chainOf(store, peer).filter((e) => e.kind !== CHECKPOINT_KIND);
+    const head = theirs[theirs.length - 1];
+    if (!head) return { store, entry: null };
+    const done = chainOf(store, identity.id).some((e) => e.kind === CHECKPOINT_KIND && e.deps[peer] === head.id);
+    if (done) return { store, entry: null };
+    return checkpoint(store, identity, head.id, nextHlc(store, identity, wallNow));
+  }
+  function accept(store, entries, cache) {
+    const r = merge(store, storeOf(entries), cache);
+    return { store: r.store, rejected: r.rejected, added: r.store.entries.size - store.entries.size };
+  }
+  function describe(f, label) {
+    const ev = f.evidence;
+    switch (ev.type) {
+      case "equivocation":
+        return `${label(ev.author)} signed two different entries at position ${ev.seq}. Both are kept as proof.`;
+      case "contradicts-checkpoint":
+        return `${label(ev.author)}'s log no longer contains a head that was counter-signed earlier. History was rewritten after that point.`;
+      case "broken-link":
+        return `Entry ${ev.id.slice(0, 8)} points at a predecessor that is missing.`;
+      case "bad-signature":
+        return `Entry ${ev.id.slice(0, 8)} was refused: its signature does not match its content. It was altered or forged.`;
+      case "bad-id":
+        return `Entry ${ev.id.slice(0, 8)} was refused: it does not match its own id, so it was altered or is malformed.`;
+    }
+  }
+
+  // src/wire.ts
+  var WireError = class extends Error {
+    constructor(message) {
+      super(message);
+      this.name = "WireError";
+    }
+  };
+  var KINDS = ["", "claim", "ack", "dispute", "checkpoint"];
+  var PREFIX = 8;
+  var Out = class extends ByteWriter {
+    hex(h2, len) {
+      const b = hexToBytes2(h2);
+      this.raw(len === void 0 ? b : b.subarray(0, len));
+    }
+  };
+  var In = class extends ByteReader {
+    constructor(buf) {
+      super(buf, (message) => new WireError(message));
+    }
+    hex(n) {
+      return bytesToHex2(this.take(n));
+    }
+  };
+  function writeEntries(o, entries) {
+    const sorted = [...entries].sort((a, b) => a.author < b.author ? -1 : a.author > b.author ? 1 : a.seq - b.seq);
+    const table = [];
+    const idx = (a) => {
+      let i = table.indexOf(a);
+      if (i < 0) i = table.push(a) - 1;
+      return i;
+    };
+    for (const e of sorted) {
+      idx(e.author);
+      for (const a of Object.keys(e.deps).sort()) idx(a);
+    }
+    o.varint(table.length);
+    for (const a of table) o.hex(a);
+    o.varint(sorted.length);
+    const lastOf = /* @__PURE__ */ new Map();
+    for (const e of sorted) {
+      o.varint(idx(e.author));
+      o.varint(e.seq);
+      if (e.seq > 0) {
+        const last = lastOf.get(e.author);
+        if (last && last.seq === e.seq - 1 && last.id === e.prev) {
+          o.bytes.push(2);
+        } else {
+          o.bytes.push(1);
+          o.hex(e.prev ?? "00".repeat(32));
+        }
+      }
+      const deps = Object.keys(e.deps).sort();
+      o.varint(deps.length);
+      for (const a of deps) {
+        o.varint(idx(a));
+        o.hex(e.deps[a]);
+      }
+      const code = KINDS.indexOf(e.kind);
+      if (code > 0) {
+        o.varint(code);
+      } else {
+        o.varint(0);
+        o.string(e.kind);
+      }
+      o.varint(e.body.length);
+      o.raw(e.body);
+      o.varint(e.hlc.wall);
+      o.varint(e.hlc.counter);
+      o.hex(e.sig);
+      lastOf.set(e.author, { seq: e.seq, id: e.id });
+    }
+  }
+  function readEntries(r) {
+    const table = [];
+    for (let i = r.count(); i > 0; i--) table.push(r.hex(32));
+    const author = () => {
+      const a = table[r.varint()];
+      if (a === void 0) throw new WireError("author index out of range");
+      return a;
+    };
+    const out = [];
+    const lastOf = /* @__PURE__ */ new Map();
+    for (let n = r.count(); n > 0; n--) {
+      const a = author();
+      const seq = r.varint();
+      let prev = null;
+      if (seq > 0) {
+        const flag = r.byte();
+        if (flag === 1) {
+          prev = r.hex(32);
+        } else if (flag === 2) {
+          const last = lastOf.get(a);
+          if (!last || last.seq !== seq - 1) throw new WireError("prev points outside the message");
+          prev = last.id;
+        } else {
+          throw new WireError("bad prev flag");
+        }
+      }
+      const deps = {};
+      for (let d = r.count(); d > 0; d--) {
+        const da = author();
+        if (da in deps) throw new WireError("duplicate dep");
+        deps[da] = r.hex(32);
+      }
+      const code = r.varint();
+      let kind;
+      if (code === 0) kind = r.string();
+      else if (code < KINDS.length) kind = KINDS[code];
+      else throw new WireError("unknown kind code");
+      const body = r.take(r.varint());
+      const wall = r.varint();
+      const counter = r.varint();
+      const sig = r.hex(64);
+      const unsigned = { author: a, seq, prev, deps, kind, body, hlc: { wall, counter } };
+      const id = computeId(unsigned);
+      out.push({ ...unsigned, id, sig });
+      lastOf.set(a, { seq, id });
+    }
+    return out;
+  }
+  function encodeEntries(entries) {
+    const o = new Out();
+    writeEntries(o, entries);
+    return o.done();
+  }
+  function decodeEntries(bytes) {
+    const r = new In(bytes);
+    const out = readEntries(r);
+    if (!r.done) throw new WireError("trailing bytes");
+    return out;
+  }
+  function contiguous(store) {
+    const kept = /* @__PURE__ */ new Map();
+    const bySeq = [...store.entries.values()].sort((a, b) => a.seq - b.seq);
+    for (const e of bySeq) {
+      if (e.seq === 0 ? e.prev === null : e.prev !== null && kept.get(e.prev)?.author === e.author && kept.get(e.prev)?.seq === e.seq - 1) kept.set(e.id, e);
+    }
+    return { entries: kept };
+  }
+  function compactSummary(store) {
+    return Object.entries(summarize(contiguous(store))).map(([author, s]) => ({
+      author: author.slice(0, PREFIX * 2),
+      seq: s.seq,
+      ids: s.ids.map((i) => i.slice(0, PREFIX * 2))
     }));
-    const winner = view.winner === null ? null : view.winner === "tie" ? "tie" : view.winner === me2 ? "me" : "them";
-    const cheaters = view.evidence.flatMap(
-      (ev) => ev.type === "equivocation" ? [{ author: ev.author, seq: ev.seq, entries: ev.ids.map((id) => store2.entries.get(id)).filter((e) => !!e).map(summarize2) }] : []
-    );
+  }
+  function expandSummary(store, compact) {
+    const mine = summarize(store);
+    const out = {};
+    for (const c of compact) {
+      for (const author of Object.keys(mine)) {
+        if (!author.startsWith(c.author)) continue;
+        const have = [...store.entries.values()].filter((e) => e.author === author && e.seq === c.seq);
+        out[author] = { seq: c.seq, ids: have.filter((e) => c.ids.some((p) => e.id.startsWith(p))).map((e) => e.id).sort() };
+      }
+    }
+    return out;
+  }
+  function writeHello(o, h2) {
+    o.hex(h2.me, 32);
+    o.string(h2.name);
+    o.varint(h2.summary.length);
+    for (const s of h2.summary) {
+      o.hex(s.author, PREFIX);
+      o.varint(s.seq);
+      o.varint(s.ids.length);
+      for (const i of s.ids) o.hex(i, PREFIX);
+    }
+  }
+  function readHello(r) {
+    const me = r.hex(32);
+    const name = r.string();
+    const summary = [];
+    for (let n = r.count(); n > 0; n--) {
+      const author = r.hex(PREFIX);
+      const seq = r.varint();
+      const ids = [];
+      for (let k = r.count(); k > 0; k--) ids.push(r.hex(PREFIX));
+      summary.push({ author, seq, ids });
+    }
+    return { me, name, summary };
+  }
+  function encodeHello(h2) {
+    const o = new Out();
+    writeHello(o, h2);
+    return o.done();
+  }
+  function decodeHello(bytes) {
+    const r = new In(bytes);
+    const h2 = readHello(r);
+    if (!r.done) throw new WireError("trailing bytes");
+    return h2;
+  }
+  function encodeReply(h2, entries) {
+    const o = new Out();
+    writeHello(o, h2);
+    writeEntries(o, entries);
+    return o.done();
+  }
+  function decodeReply(bytes) {
+    const r = new In(bytes);
+    const hello = readHello(r);
+    const entries = readEntries(r);
+    if (!r.done) throw new WireError("trailing bytes");
+    return { hello, entries };
+  }
+
+  // src/ledger.ts
+  var STORAGE_KEY = "ouija-ledger-v1";
+  var MAX_REPORTS = 20;
+  var Ledger = class _Ledger {
+    constructor(seed, name, now2) {
+      this.seed = seed;
+      this.name = name;
+      this.now = now2;
+      this.identity = createIdentity(seed);
+    }
+    identity;
+    store = emptyStore();
+    /** Names peers told us about. Not authenticated: the key is the identity. */
+    peers = {};
+    /** Newest first. Kept so evidence survives after the offending entries were refused. */
+    reports = [];
+    cache = boundedMemo(4096);
+    listeners = /* @__PURE__ */ new Set();
+    /** A new identity. `randomBytes` is injected (browser: crypto.getRandomValues). */
+    static create(randomBytes3, name, now2) {
+      const clean2 = name.trim();
+      if (!clean2) throw new RangeError("a name is required");
+      return new _Ledger(randomBytes3(32), clean2.slice(0, 24), now2);
+    }
+    onChange(cb) {
+      this.listeners.add(cb);
+      return () => this.listeners.delete(cb);
+    }
+    changed() {
+      for (const cb of this.listeners) cb();
+    }
+    claims() {
+      return deriveClaims(this.store);
+    }
+    balance() {
+      return balance(this.claims(), this.identity.id);
+    }
+    label(key) {
+      if (key === this.identity.id) return `${this.name} (you)`;
+      return this.peers[key] ? `${this.peers[key]} (${key.slice(0, 6)})` : key.slice(0, 8);
+    }
+    /** Everything wrong with the log as it stands now. */
+    check() {
+      return findings(this.store, [], this.cache);
+    }
+    claim(amount, note, to = null) {
+      this.store = addClaim(this.store, this.identity, { amount, note: note.trim(), to }, this.now()).store;
+      this.changed();
+    }
+    ack(claimId) {
+      this.store = addAck(this.store, this.identity, claimId, this.now()).store;
+      this.changed();
+    }
+    dispute(claimId, reason) {
+      this.store = addDispute(this.store, this.identity, claimId, reason.trim(), this.now()).store;
+      this.changed();
+    }
+    /** Takes the result of a sync. */
+    adopt(result) {
+      this.store = result.store;
+      this.peers[result.report.peer.key] = result.report.peer.name;
+      this.reports = [result.report, ...this.reports].slice(0, MAX_REPORTS);
+      this.changed();
+    }
+    save(kv2) {
+      kv2.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          v: 1,
+          seed: bytesToHex2(this.seed),
+          name: this.name,
+          entries: toBase64Url(encodeEntries([...this.store.entries.values()])),
+          peers: this.peers,
+          reports: this.reports
+        })
+      );
+    }
+    /**
+     * Restores a saved ledger, or null when nothing is saved. Entries go back
+     * through `merge`, so one edited on disk is refused and shows up as a
+     * "this device" report instead of being used.
+     */
+    static load(kv2, now2) {
+      const raw = kv2.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const j = JSON.parse(raw);
+      if (j.v !== 1) throw new Error("unsupported saved ledger version");
+      const l = new _Ledger(hexToBytes2(j.seed), j.name, now2);
+      l.peers = j.peers ?? {};
+      l.reports = j.reports ?? [];
+      const got = accept(l.store, decodeEntries(fromBase64Url(j.entries)), l.cache);
+      l.store = got.store;
+      if (got.rejected.length > 0) {
+        l.reports = [
+          {
+            peer: { key: l.identity.id, name: "this device" },
+            added: 0,
+            findings: got.rejected.map(classify),
+            checkpoints: [],
+            counterSigned: [],
+            bytesSent: 0,
+            bytesReceived: 0,
+            at: now2()
+          },
+          ...l.reports
+        ].slice(0, MAX_REPORTS);
+      }
+      return l;
+    }
+  };
+
+  // src/sync.ts
+  function owedTo(mine, known, me, theirs) {
+    const out = new Map(delta(known, expandSummary(known, theirs)).map((e) => [e.id, e]));
+    const ahead = theirs.find((c) => me.startsWith(c.author));
+    const mineChain = chainOf(mine, me);
+    const head = mineChain[mineChain.length - 1];
+    if (ahead && head && ahead.seq > head.seq) {
+      for (const e of mineChain) if (e.seq === head.seq) out.set(e.id, e);
+    }
+    return [...out.values()];
+  }
+  var helloOf = (p, store) => ({ me: p.identity.id, name: p.name, summary: compactSummary(store) });
+  async function exchange(role, link2, me) {
+    const own = accept(me.store, [], me.cache);
+    let bytesSent = 0;
+    let bytesReceived = 0;
+    const send = async (blob, bytes) => {
+      bytesSent += bytes.length;
+      await link2.send(blob, bytes);
+    };
+    const hear = async (blob) => {
+      const b = await link2.receive(blob);
+      bytesReceived += b.length;
+      return b;
+    };
+    if (role === "initiator") {
+      await send(1, encodeHello(helloOf(me, own.store)));
+      const { hello, entries } = decodeReply(await hear(2));
+      const got2 = accept(own.store, entries, me.cache);
+      const owed2 = owedTo(own.store, got2.store, me.identity.id, hello.summary);
+      await send(3, encodeEntries(owed2));
+      return { store: got2.store, peer: { key: hello.me, name: hello.name }, added: got2.added, rejected: [...own.rejected, ...got2.rejected], bytesSent, bytesReceived };
+    }
+    const theirs = decodeHello(await hear(1));
+    const owed = owedTo(own.store, own.store, me.identity.id, theirs.summary);
+    await send(2, encodeReply(helloOf(me, own.store), owed));
+    const got = accept(own.store, decodeEntries(await hear(3)), me.cache);
+    return { store: got.store, peer: { key: theirs.me, name: theirs.name }, added: got.added, rejected: [...own.rejected, ...got.rejected], bytesSent, bytesReceived };
+  }
+  async function seal(role, link2, me, ex) {
+    const s = sealPeer(ex.store, me.identity, ex.peer.key, me.now());
+    let store = s.store;
+    let bytesSent = 0;
+    let bytesReceived = 0;
+    let theirs = [];
+    const rejected = [];
+    const take = async (blob) => {
+      const b = await link2.receive(blob);
+      bytesReceived += b.length;
+      const entries = decodeEntries(b);
+      const got = accept(store, entries, me.cache);
+      store = got.store;
+      rejected.push(...got.rejected);
+      theirs = entries.filter((e) => store.entries.has(e.id));
+    };
+    const give = async (blob) => {
+      const bytes = encodeEntries(s.entry ? [s.entry] : []);
+      bytesSent += bytes.length;
+      await link2.send(blob, bytes);
+    };
+    if (role === "initiator") {
+      await give(4);
+      await take(5);
+    } else {
+      await take(4);
+      await give(5);
+    }
+    return { store, mine: s.entry, theirs, rejected, bytesSent, bytesReceived };
+  }
+  async function soundSync(role, link2, me) {
+    const ex = await exchange(role, link2, me);
+    const sealed = await seal(role, link2, me, ex);
+    const found = findings(sealed.store, [...ex.rejected, ...sealed.rejected], me.cache);
+    const report = {
+      peer: ex.peer,
+      added: ex.added + sealed.theirs.length,
+      findings: found,
+      checkpoints: sealed.mine ? [sealed.mine.id] : [],
+      counterSigned: sealed.theirs.filter((e) => e.kind === "checkpoint" && e.author === ex.peer.key && me.identity.id in e.deps).map((e) => e.id),
+      bytesSent: ex.bytesSent + sealed.bytesSent,
+      bytesReceived: ex.bytesReceived + sealed.bytesReceived,
+      at: me.now()
+    };
+    return { store: sealed.store, report };
+  }
+
+  // src/token.ts
+  function withSender(me) {
+    return { ...fullMessage(me.store), from: { key: me.identity.id, name: me.name } };
+  }
+  function offerToken(me) {
+    return encodeToken(withSender(me));
+  }
+  function offerChunks(me, maxChars) {
+    return tokenChunks(withSender(me), maxChars);
+  }
+  var TokenReader = class {
+    chunks = new TokenChunkAssembler();
+    add(text) {
+      const t = text.trim();
+      return t.startsWith("OUIJA-CHUNK") ? this.chunks.add(t) : decodeToken(t);
+    }
+  };
+  function sender(msg) {
+    const from = msg.from;
+    if (!from || typeof from.key !== "string" || !HEX_ID.test(from.key) || typeof from.name !== "string") {
+      throw new TokenError("this token does not come from the ledger app");
+    }
+    return { key: from.key, name: from.name.slice(0, 24) };
+  }
+  function importToken(me, msg, bytes = 0) {
+    if (msg.type !== "full") throw new TokenError("expected a full-log token");
+    const peer = sender(msg);
+    if (peer.key === me.identity.id) throw new TokenError("that token is your own");
+    const entries = Array.isArray(msg.entries) ? msg.entries : [];
+    const got = accept(me.store, entries, me.cache);
+    const sealed = sealPeer(got.store, me.identity, peer.key, me.now());
+    const report = {
+      peer,
+      added: got.added,
+      findings: findings(sealed.store, got.rejected, me.cache),
+      checkpoints: sealed.entry ? [sealed.entry.id] : [],
+      counterSigned: entries.filter((e) => e.kind === "checkpoint" && e.author === peer.key && me.identity.id in (e.deps ?? {}) && sealed.store.entries.has(e.id)).map((e) => e.id),
+      bytesSent: 0,
+      bytesReceived: bytes,
+      at: me.now()
+    };
+    return { store: sealed.store, report };
+  }
+
+  // src/sim.ts
+  var GAP_SEC = 0.15;
+
+  // src/ui.ts
+  var STATUS_LABEL = {
+    pending: "Pending: waiting for the other person",
+    agreed: "Agreed: both sides signed",
+    disputed: "Disputed: the other person disagrees"
+  };
+  function claimRows(l) {
+    const me = l.identity.id;
+    return l.claims().map((c) => {
+      const mine = c.author === me;
+      const mayAnswer = !mine && (c.to === null || c.to === me);
+      return {
+        id: c.id,
+        who: mine ? "You" : l.label(c.author),
+        amount: c.amount,
+        note: c.note,
+        status: c.status,
+        statusLabel: STATUS_LABEL[c.status],
+        disputes: c.disputedBy.map((d) => d.reason),
+        canAck: mayAnswer && !c.ackedBy.includes(me),
+        canDispute: mayAnswer && !c.disputedBy.some((d) => d.author === me)
+      };
+    }).reverse();
+  }
+  function balanceLines(l) {
+    const b = l.balance();
+    const sign2 = (n) => n > 0 ? `+${n}` : String(n);
     return {
-      matchId: matchId2,
-      rounds: view.rounds,
-      rows,
-      totals: { mine: view.totals[slot], theirs: view.totals[other] },
-      winner,
-      sealed: { mine: view.seals[slot] !== null, theirs: view.seals[other] !== null },
-      next: nextAction(view, me2),
-      evidence: view.evidence.map(describeEvidence),
-      cheaters
+      total: `Balance ${sign2(b.net)} (agreed claims only)`,
+      peers: Object.entries(b.byPeer).filter(([, n]) => n !== 0).map(([k, n]) => `${l.label(k)}: ${n > 0 ? "owes you" : "you owe"} ${Math.abs(n)}`)
     };
   }
-  function opponentHead(store2, view, me2) {
-    const opp = me2 === view.host ? view.guest : view.host;
-    const head = opp ? headOf(store2, opp) : void 0;
-    return head && opp ? { [opp]: head.id } : void 0;
+  function estimateSeconds(bytes, payloadBytes = 96) {
+    return Math.round(frame(new Uint8Array(bytes), payloadBytes, "d1").reduce((s, f) => s + acousticDuration(f) + GAP_SEC, 0));
   }
-  function describeArrival(before, after, matchId2, me2) {
-    let b = null;
-    try {
-      b = deriveMatch(before, matchId2);
-    } catch {
+  function progressText(p) {
+    switch (p.type) {
+      case "send":
+        return `Playing part ${p.frames} of ${p.total}${p.round > 0 ? " (again)" : ""}`;
+      case "acked":
+        return p.have === p.total ? "The other phone has everything" : `The other phone has ${p.have} of ${p.total} parts, sending the rest`;
+      case "poll":
+        return `No answer yet, asking again (${p.polls})`;
+      case "receive":
+        return `Heard ${p.have} of ${p.total} parts`;
+      case "sent":
+        return "Sent";
+      case "received":
+        return "Received";
     }
-    let a;
-    try {
-      a = deriveMatch(after, matchId2);
-    } catch {
-      return "Nothing new for this match.";
-    }
-    const parts = [];
-    const slot = me2 === a.host ? 0 : 1;
-    const other = 1 - slot;
-    if (!b) parts.push("Match joined.");
-    for (let r = 0; r < a.scores.length; r++) {
-      const now = a.scores[r][other];
-      if (now !== null && now !== void 0 && b?.scores[r]?.[other] == null) parts.push(`Opponent's round ${r + 1} run arrived: ${now} points.`);
-    }
-    if (b && a.seals[other] && !b.seals[other]) parts.push("Opponent sealed the match.");
-    if (!parts.length) return "Nothing new for this match. You may already have this token.";
-    const n = nextAction(a, me2);
-    parts.push(
-      n.kind === "play" ? `Your move: play round ${n.round + 1}.` : n.kind === "wait" ? `Round ${n.round + 1}: waiting for your opponent.` : n.kind === "seal" ? "Seal the match." : ""
-    );
-    return parts.filter(Boolean).join(" ");
+  }
+  function reportView(r, l) {
+    const label = (k) => l.label(k);
+    const lines = r.findings.map((f) => describe(f, label));
+    const summary = [
+      `${r.added} new ${r.added === 1 ? "entry" : "entries"} from ${r.peer.name}`,
+      r.checkpoints.length > 0 ? "You counter-signed their latest entry." : "Nothing new of theirs to counter-sign.",
+      r.counterSigned.length > 0 ? "They counter-signed yours." : "They have not counter-signed your latest entry yet.",
+      `${r.bytesSent} bytes sent, ${r.bytesReceived} received (about ${estimateSeconds(r.bytesSent)} s of sound out)`
+    ];
+    return {
+      title: `Sync with ${r.peer.name}`,
+      clean: r.findings.length === 0,
+      lines: lines.length > 0 ? lines : ["No altered or conflicting entries found. This cannot show that someone rewrote their own log before you first saw it."],
+      summary
+    };
   }
 
   // src/app/main.ts
-  var SECRET_KEY = "ghost-waves/secret";
-  var STORE_KEY = "ghost-waves/store";
-  var SCALE = 4;
-  var TICK_MS = 1e3 / 60;
-  var toHex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-  var fromHex = (s) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
-  function loadIdentity() {
-    let hex = localStorage.getItem(SECRET_KEY);
-    if (!hex || !/^[0-9a-f]{64}$/.test(hex)) {
-      hex = toHex(crypto.getRandomValues(new Uint8Array(32)));
-      localStorage.setItem(SECRET_KEY, hex);
-    }
-    return createIdentity(fromHex(hex));
-  }
-  function loadStore() {
-    const t = localStorage.getItem(STORE_KEY);
-    if (!t) return emptyStore();
-    try {
-      return importToken(emptyStore(), t).store;
-    } catch {
-      return emptyStore();
-    }
-  }
-  var me = loadIdentity();
-  var store = loadStore();
-  var screen = "home";
-  var matchId = null;
-  var notice = "";
-  var play = null;
-  var hlc = () => ({ wall: Date.now(), counter: 0 });
-  function setStore(next) {
-    store = next;
-    localStorage.setItem(STORE_KEY, encodeToken(fullMessage(store)));
-  }
-  function h2(tag, attrs = {}, ...kids) {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    for (const k of kids) el.append(k);
-    return el;
-  }
-  var button = (label, id, on, cls = "") => {
-    const b = h2("button", { type: "button", "data-testid": id, ...cls ? { class: cls } : {} }, label);
-    b.addEventListener("click", on);
-    return b;
-  };
-  function go(s, msg = "") {
-    screen = s;
-    notice = msg;
-    render();
-    if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => void 0);
-  }
-  function newMatch(rounds) {
-    const out = appendMatch(store, me, rounds, hlc());
-    setStore(out.store);
-    matchId = out.entry.id;
-    go("send", "Match created. Send this invite token to your opponent.");
-  }
-  function doImport(text) {
-    try {
-      const before = store;
-      const r = importToken(store, text);
-      setStore(r.store);
-      const ids = matchIds(store);
-      if (!matchId || !ids.includes(matchId)) matchId = ids.find((id) => !matchIds(before).includes(id)) ?? ids[0] ?? null;
-      const bad = r.rejected.length ? ` ${r.rejected.length} entries were refused.` : "";
-      const what = matchId && r.added.length ? describeArrival(before, store, matchId, me.id) : "Nothing new in that token.";
-      go(matchId ? "result" : "home", `${what}${bad}`);
-    } catch (e) {
-      go(screen, e instanceof ExchangeError ? `Could not import: ${e.message}` : "Could not import that text.");
-    }
-  }
-  function seal() {
-    if (!matchId) return;
-    try {
-      setStore(sealMatch(store, me, matchId, hlc()).store);
-      go("send", "Sealed. Send your token so your opponent sees your checkpoint.");
-    } catch (e) {
-      go("result", e.message);
-    }
-  }
-  function startPlay(round) {
-    if (!matchId) return;
-    const view = deriveMatch(store, matchId);
-    const seed = view.seeds[round];
-    if (seed == null) return go("result", "That round is not open yet.");
-    play = { round, seed, ghost: pickGhost(store, view, me.id, round), rec: new InputRecorder(), state: initialState(seed), raf: 0, last: 0, acc: 0 };
-    go("play");
-  }
-  function finishRun() {
-    const p = play;
-    if (!p || !matchId || p.rec.ticks === 0) return;
-    cancelAnimationFrame(p.raf);
-    play = null;
-    const view = deriveMatch(store, matchId);
-    const body = runBodyFor(matchId, p.round, p.seed, p.rec.runs());
-    setStore(appendRun(store, me, body, hlc(), opponentHead(store, view, me.id)).store);
-    go("send", `Run saved: ${body.score} points. Send this token to your opponent.`);
-  }
-  function loop(ctx, p, now) {
-    const draw = ctx;
-    if (play !== p) return;
-    p.acc += Math.min(now - (p.last || now), TICK_MS * 5);
-    p.last = now;
-    while (p.acc >= TICK_MS && p.state.phase === PLAYING) {
-      p.acc -= TICK_MS;
-      p.state = step(p.state, p.rec.sample());
-    }
-    drawFrame(draw, p.state);
-    if (p.ghost) drawGhost(draw, ghostAt(p.ghost.frames, p.state.tick));
-    const status = document.querySelector("[data-testid=play-status]");
-    if (status) status.textContent = `Round ${p.round + 1} \xB7 tick ${p.state.tick} \xB7 score ${p.state.score}${p.ghost ? ` \xB7 ghost from round ${p.ghost.round + 1}` : ""}`;
-    if (p.state.phase !== PLAYING) return finishRun();
-    p.raf = requestAnimationFrame((t) => loop(ctx, p, t));
-  }
-  window.addEventListener("keydown", (e) => {
-    if (!play || !keyBit(e.code)) return;
-    e.preventDefault();
-    play.rec.keyDown(e.code);
-  });
-  window.addEventListener("keyup", (e) => {
-    if (play && keyBit(e.code)) play.rec.keyUp(e.code);
-  });
-  window.addEventListener("blur", () => play?.rec.releaseAll());
-  function importBox() {
-    const ta = h2("textarea", { "data-testid": "import-text", rows: "3", placeholder: "Paste a token here", spellcheck: "false" });
-    return h2("div", { class: "box" }, h2("h3", {}, "Paste a token"), ta, button("Import", "import", () => doImport(ta.value)));
-  }
-  function homeScreen() {
-    const rounds = h2("select", { "data-testid": "rounds" });
-    for (const n of [1, 2, 3, 5]) rounds.append(h2("option", { value: String(n), ...n === 3 ? { selected: "" } : {} }, `${n} round${n > 1 ? "s" : ""}`));
-    const list = h2("div", { class: "box" }, h2("h3", {}, "Your matches"));
-    const ids = matchIds(store);
-    if (!ids.length) list.append(h2("p", { class: "dim" }, "None yet."));
-    for (const id of ids) list.append(button(`Match ${short(id)}`, `open-${short(id)}`, () => {
-      matchId = id;
-      go("result");
-    }, "link"));
-    return h2("div", {}, h2("div", { class: "box" }, h2("h3", {}, "New match"), rounds, button("Create match", "new-match", () => newMatch(Number(rounds.value)))), importBox(), list);
-  }
-  function table(m) {
-    const t = h2("table", { "data-testid": "scores" }, h2("tr", {}, h2("th", {}, "Round"), h2("th", {}, "You"), h2("th", {}, "Them"), h2("th", {}, "Flags")));
-    for (const r of m.rows) {
-      const flags = r.flags.map((f) => `${f.who}: ${f.flag}${f.reason ? ` (${f.reason})` : ""}`).join("; ");
-      t.append(h2("tr", {}, h2("td", {}, String(r.round + 1)), h2("td", {}, r.mine === null ? "\u2013" : String(r.mine)), h2("td", {}, r.theirs === null ? "\u2013" : String(r.theirs)), h2("td", {}, flags)));
-    }
-    t.append(h2("tr", { class: "total" }, h2("td", {}, "Total"), h2("td", {}, String(m.totals.mine)), h2("td", {}, String(m.totals.theirs)), h2("td", {})));
-    return t;
-  }
-  function cheaterPanel(m) {
-    const box = h2("section", { class: "cheater", "data-testid": "cheater" }, h2("h2", {}, "CHEATER"));
-    for (const c of m.cheaters) {
-      box.append(h2("p", {}, `${short(c.author)} signed two different entries at seq ${c.seq}. Both are valid signatures. An honest author never does this.`));
-      for (const e of c.entries) {
-        const detail = e.round !== void 0 ? ` \xB7 round ${e.round + 1} \xB7 score ${e.score}` : "";
-        box.append(h2("pre", { "data-testid": "cheater-entry" }, `${e.kind}${detail}
-id ${e.id}
-author ${e.author}
-seq ${e.seq}`));
-      }
-    }
-    return box;
-  }
-  function resultScreen() {
-    const root = h2("div", {});
-    if (!matchId) return h2("p", {}, "No match yet.");
-    let m;
-    try {
-      m = resultModel(store, matchId, me.id);
-    } catch (e) {
-      return h2("p", {}, e instanceof MatchError ? "That match is not in your store." : "Could not read the match.");
-    }
-    if (m.cheaters.length) root.append(cheaterPanel(m));
-    const n = m.next;
-    const status = n.kind === "play" ? `Round ${n.round + 1}: your move.` : n.kind === "wait" ? `Round ${n.round + 1}: waiting for your opponent's run.` : n.kind === "seal" ? "Match finished. Seal it with a counter-signed checkpoint." : n.kind === "done" ? "Match finished and sealed by you." : "You are watching this match.";
-    root.append(h2("div", { class: "box" }, h2("h3", {}, `Match ${short(m.matchId)}`), h2("p", { "data-testid": "status" }, status), table(m)));
-    if (m.winner) {
-      const w = m.winner === "me" ? "You win" : m.winner === "them" ? "They win" : "Tie";
-      root.append(h2("p", { class: "winner", "data-testid": "winner" }, `${w}. Seals: you ${m.sealed.mine ? "yes" : "no"}, them ${m.sealed.theirs ? "yes" : "no"}.`));
-    }
-    const actions = h2("div", { class: "row" });
-    if (n.kind === "play") actions.append(button(`Play round ${n.round + 1}`, "play", () => startPlay(n.round)));
-    if (n.kind === "seal") actions.append(button("Seal match", "seal", seal));
-    root.append(actions);
-    if (m.evidence.length) {
-      const ev = h2("div", { class: "box", "data-testid": "evidence" }, h2("h3", {}, "Evidence"));
-      for (const e of m.evidence) ev.append(h2("p", { class: "ev" }, e.text));
-      root.append(ev);
-    }
-    return root;
-  }
-  function sendScreen() {
-    const token = exportToken(store, me.id);
-    const ta = h2("textarea", { "data-testid": "token", readonly: "", rows: "6", spellcheck: "false" });
-    ta.value = token;
-    const link = tokenLink(location.href, token);
-    const copy = button("Copy", "copy", () => {
-      ta.select();
-      void navigator.clipboard?.writeText(token).catch(() => void 0);
-    });
-    const copyLink = button("Copy link", "copy-link", () => void navigator.clipboard?.writeText(link).catch(() => void 0));
-    const row = h2("div", { class: "row" }, copy, copyLink);
-    if (typeof navigator.share === "function") row.append(button("Share", "share", () => void navigator.share({ title: "Ghost Waves", url: link }).catch(() => void 0)));
-    return h2("div", {}, h2("div", { class: "box" }, h2("h3", {}, "Your token"), h2("p", { class: "dim" }, `${token.length} characters. It holds every entry you have signed. Send the token or the link by any channel.`), ta, row), importBox());
-  }
-  function playScreen() {
-    const p = play;
-    const canvas = h2("canvas", { width: String(W2 * SCALE), height: String(H * SCALE), "data-testid": "canvas" });
-    const ctx = canvas.getContext("2d");
-    ctx.scale(SCALE, SCALE);
-    ctx.font = "8px monospace";
-    const hold = (label, bit) => {
-      const b = h2("button", { type: "button", class: "pad", "data-testid": `pad-${label}` }, label);
-      const set = (d) => () => p.rec.press(bit, d);
-      b.addEventListener("pointerdown", set(true));
-      for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, set(false));
-      return b;
-    };
-    requestAnimationFrame((t) => loop(ctx, p, t));
-    return h2(
-      "div",
-      {},
-      h2("p", { "data-testid": "play-status", class: "dim" }, ""),
-      canvas,
-      h2("div", { class: "row pads" }, hold("\u25C0", LEFT), hold("FIRE", FIRE), hold("\u25B6", RIGHT)),
-      button("Finish run", "finish", finishRun)
-    );
+  var $ = byId;
+  var kv = localStorage;
+  var now = () => Date.now();
+  var randomBytes2 = (n) => crypto.getRandomValues(new Uint8Array(n));
+  var ledger = null;
+  var audio = null;
+  var link = null;
+  var transport = null;
+  var busy = false;
+  function el(tag, text = "", cls = "") {
+    const e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
   }
   function render() {
-    const app = document.getElementById("app");
-    app.replaceChildren();
-    const nav = h2("nav", {}, button("Home", "nav-home", () => go("home")));
-    if (matchId && screen !== "play") nav.append(button("Match", "nav-result", () => go("result")), button("Send / receive", "nav-send", () => go("send")));
-    app.append(nav);
-    if (notice) app.append(h2("p", { class: "notice", "data-testid": "notice" }, notice));
-    app.append(screen === "home" ? homeScreen() : screen === "result" ? resultScreen() : screen === "send" ? sendScreen() : playScreen());
+    if (!ledger) return;
+    const l = ledger;
+    $("me-name").textContent = l.name;
+    $("me-key").textContent = l.identity.id.slice(0, 8);
+    const b = balanceLines(l);
+    $("balance").textContent = b.total;
+    const peers = $("peers");
+    peers.replaceChildren(...b.peers.map((p) => el("li", p)));
+    const list = $("claims");
+    list.replaceChildren(
+      ...claimRows(l).map((r) => {
+        const li = el("li", "", `claim ${r.status}`);
+        const top = el("div", "", "top");
+        top.append(el("span", `${r.who}: ${r.amount}${r.note ? " \xB7 " + r.note : ""}`), el("span", r.statusLabel, "badge"));
+        li.append(top);
+        for (const d of r.disputes) li.append(el("p", `Reason given: ${d || "(none)"}`, "reason"));
+        if (r.canAck || r.canDispute) {
+          const acts = el("div", "", "acts");
+          if (r.canAck) {
+            const a = el("button", "Acknowledge");
+            a.addEventListener("click", () => act(() => l.ack(r.id)));
+            acts.append(a);
+          }
+          if (r.canDispute) {
+            const d = el("button", "Dispute");
+            d.addEventListener("click", () => {
+              const reason = prompt("Why do you dispute this claim? (it stays on the list)") ?? null;
+              if (reason !== null) act(() => l.dispute(r.id, reason));
+            });
+            acts.append(d);
+          }
+          li.append(acts);
+        }
+        return li;
+      })
+    );
+    $("reports").replaceChildren(
+      ...l.reports.map((r) => {
+        const v = reportView(r, l);
+        const li = el("li", "", `report ${v.clean ? "ok" : "bad"}`);
+        li.append(el("b", v.title));
+        const ul = el("ul");
+        for (const s of v.summary) ul.append(el("li", s));
+        li.append(ul);
+        const found = el("ul");
+        for (const s of v.lines) found.append(el("li", s, v.clean ? "" : "finding"));
+        li.append(found);
+        return li;
+      })
+    );
   }
-  var known = matchIds(store);
-  if (known.length) {
-    matchId = known[0];
-    screen = "result";
+  function act(f) {
+    try {
+      f();
+      ledger.save(kv);
+    } catch (e) {
+      $("claim-error").textContent = e instanceof Error ? e.message : String(e);
+    }
   }
-  render();
-  var linked = tokenFromHash(location.hash);
-  if (linked) {
-    history.replaceState(null, "", location.pathname + location.search);
-    doImport(linked);
+  function show(tab) {
+    $("view-ledger").hidden = tab !== "ledger";
+    $("view-sync").hidden = tab !== "sync";
+    $("tab-ledger").classList.toggle("on", tab === "ledger");
+    $("tab-sync").classList.toggle("on", tab === "sync");
   }
-  if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => void 0);
+  function start(l) {
+    ledger = l;
+    l.onChange(render);
+    $("setup").hidden = true;
+    $("app").hidden = false;
+    render();
+  }
+  async function runSync(role) {
+    if (busy || !ledger) return;
+    const status = $("sync-status");
+    try {
+      audio ??= await openAudio();
+      audio.setVolume(Number($("volume").value));
+      if (!transport) {
+        transport = new AcousticTransport(audio);
+        const t = setInterval(() => {
+          $("meter").style.width = `${Math.min(100, Math.round((audio?.level() ?? 0) * 140))}%`;
+        }, 100);
+      }
+      link?.close();
+      link = new SoundLink(transport, {
+        onProgress: (p) => {
+          status.textContent = progressText(p);
+        }
+      });
+      link.reset();
+    } catch (e) {
+      status.textContent = e instanceof Error ? e.message : String(e);
+      return;
+    }
+    busy = true;
+    $("cancel").hidden = false;
+    status.textContent = role === "initiator" ? `Sending. Each message takes roughly ${estimateSeconds(120)} s or more of sound.` : "Listening for the other phone\u2026";
+    try {
+      const result = await soundSync(role, link, ledger);
+      ledger.adopt(result);
+      ledger.save(kv);
+      status.textContent = result.report.findings.length === 0 ? "Synced. See the report below." : "Synced, but the report found problems. See below.";
+    } catch (e) {
+      status.textContent = `${e instanceof Error ? e.message : String(e)} Move the phones closer, raise the volume, or use copy and paste.`;
+    } finally {
+      busy = false;
+      $("cancel").hidden = true;
+    }
+  }
+  function cancelSync() {
+    link?.close();
+    link = null;
+    busy = false;
+    $("cancel").hidden = true;
+    $("sync-status").textContent = "Stopped.";
+  }
+  function boot() {
+    $("setup-form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const l = Ledger.create(randomBytes2, $("name").value, now);
+      l.save(kv);
+      start(l);
+    });
+    $("claim-form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      $("claim-error").textContent = "";
+      const amount = Number($("amount").value);
+      const note = $("note").value;
+      act(() => ledger.claim(amount, note));
+      if (!$("claim-error").textContent) $("claim-form").reset();
+    });
+    $("tab-ledger").addEventListener("click", () => show("ledger"));
+    $("tab-sync").addEventListener("click", () => show("sync"));
+    $("send").addEventListener("click", () => void runSync("initiator"));
+    $("listen").addEventListener("click", () => void runSync("responder"));
+    $("cancel").addEventListener("click", cancelSync);
+    $("volume").addEventListener("input", () => audio?.setVolume(Number($("volume").value)));
+    $("make-token").addEventListener("click", async () => {
+      if (!ledger) return;
+      const whole = offerToken(ledger);
+      const text = whole.length > 1800 ? offerChunks(ledger, 1500).join("\n") : whole;
+      $("token-out").value = text;
+      try {
+        await navigator.clipboard.writeText(text);
+        $("token-status").textContent = "Copied. Send it to the other phone.";
+      } catch {
+        $("token-status").textContent = "Select the text above and copy it.";
+      }
+    });
+    $("use-token").addEventListener("click", () => {
+      if (!ledger) return;
+      try {
+        const reader = new TokenReader();
+        const text = $("token-in").value;
+        let msg = null;
+        for (const line of text.split(/\s+/).filter(Boolean)) msg = reader.add(line);
+        if (!msg) throw new Error("That is only part of a token. Paste all the pieces.");
+        ledger.adopt(importToken(ledger, msg, text.length));
+        ledger.save(kv);
+        $("token-status").textContent = "Merged. See the report below. Copy your token again so they get your checkpoint.";
+        $("token-in").value = "";
+      } catch (e) {
+        $("token-status").textContent = e instanceof Error ? e.message : String(e);
+      }
+    });
+    const saved = Ledger.load(kv, now);
+    if (saved) start(saved);
+    else $("setup").hidden = false;
+    registerServiceWorker();
+  }
+  boot();
 })();
 /*! Bundled license information:
 

@@ -1,17 +1,17 @@
 "use strict";
 (() => {
-  // packages/core/src/encoding.ts
+  // ../../packages/core/src/encoding.ts
   var enc = new TextEncoder();
   var dec = new TextDecoder("utf-8", { fatal: true });
 
-  // packages/sync/src/message.ts
+  // ../../packages/sync/src/message.ts
   var PROTOCOL_VERSION = 1;
 
-  // packages/sync/src/base64url.ts
+  // ../../packages/sync/src/base64url.ts
   var CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   var CHAR_INDEX = new Map(Array.from(CHARS, (c, i) => [c, i]));
 
-  // packages/sync/src/crc32.ts
+  // ../../packages/sync/src/crc32.ts
   var TABLE = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -30,19 +30,19 @@
     return crc32(bytes).toString(16).padStart(8, "0");
   }
 
-  // packages/sync/src/token.ts
+  // ../../packages/sync/src/token.ts
   var TOKEN_PREFIX = `OUIJA${PROTOCOL_VERSION}`;
 
-  // packages/transports/src/wire.ts
+  // ../../packages/transports/src/wire.ts
   var ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:";
   var BASE = ALPHABET.length;
   var INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
 
-  // packages/transports/src/haunt.ts
+  // ../../packages/transports/src/haunt.ts
   var HAUNT_MAGIC = "HAUNT1";
   var MAGIC_BYTES = new TextEncoder().encode(HAUNT_MAGIC);
 
-  // packages/transports/src/acoustic.ts
+  // ../../packages/transports/src/acoustic.ts
   var SYMBOL_SEC = 0.04;
   var BASE_HZ = 1500;
   var STEP_HZ = 100;
@@ -308,7 +308,101 @@
     }
   };
 
-  // packages/transports/src/index.ts
+  // ../../packages/transports/src/app-shell.ts
+  function byId(id) {
+    const node = document.getElementById(id);
+    if (!node) throw new Error(`missing element #${id}`);
+    return node;
+  }
+  function registerServiceWorker(options = {}) {
+    if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+    const sw = navigator.serviceWorker;
+    const hadController = !!sw.controller;
+    if (options.onUpdate) {
+      const onUpdate = options.onUpdate;
+      sw.addEventListener("controllerchange", () => {
+        if (hadController) onUpdate();
+      });
+    }
+    sw.register("./sw.js").then((reg) => {
+      const every = options.checkEveryMs;
+      if (every === void 0) return;
+      const check = () => {
+        reg.update().catch(() => {
+        });
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) check();
+      });
+      setInterval(check, every);
+      check();
+    }).catch(() => {
+    });
+  }
+
+  // ../../packages/transports/src/audio-device.ts
+  async function openAudio() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("This browser cannot use the microphone here. Open the page from localhost or https.");
+    }
+    const Ctx = window.AudioContext ?? window.webkitAudioContext;
+    const ctx = new Ctx();
+    await ctx.resume();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+    });
+    const source = ctx.createMediaStreamSource(stream);
+    const tap = ctx.createScriptProcessor(4096, 1, 1);
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    const out = ctx.createGain();
+    out.gain.value = 0.7;
+    out.connect(ctx.destination);
+    const listeners = /* @__PURE__ */ new Set();
+    let level = 0;
+    tap.onaudioprocess = (e) => {
+      const block = new Float32Array(e.inputBuffer.getChannelData(0));
+      let peak = 0;
+      for (const v of block) peak = Math.max(peak, Math.abs(v));
+      level = peak;
+      for (const cb of listeners) cb(block);
+    };
+    source.connect(tap);
+    tap.connect(mute);
+    mute.connect(ctx.destination);
+    return {
+      sampleRate: ctx.sampleRate,
+      level: () => level,
+      setVolume: (v) => {
+        out.gain.value = Math.min(1, Math.max(0, v));
+      },
+      play(samples) {
+        return new Promise((resolve) => {
+          const buf = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+          buf.getChannelData(0).set(samples);
+          const node = ctx.createBufferSource();
+          node.buffer = buf;
+          node.connect(out);
+          node.onended = () => setTimeout(resolve, 150);
+          node.start();
+        });
+      },
+      onSamples(cb) {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      close() {
+        stream.getTracks().forEach((t) => t.stop());
+        void ctx.close();
+      }
+    };
+  }
+
+  // ../../packages/transports/src/byte-codec.ts
+  var enc2 = new TextEncoder();
+  var dec2 = new TextDecoder("utf-8", { fatal: true });
+
+  // ../../packages/transports/src/index.ts
   var TransportClosedError = class extends Error {
     constructor(message = "transport is closed") {
       super(message);
@@ -316,7 +410,7 @@
     }
   };
 
-  // apps/echo-tactoe/src/game.ts
+  // src/game.ts
   var LINES = [
     [0, 1, 2],
     [3, 4, 5],
@@ -348,7 +442,7 @@
     return next;
   }
 
-  // apps/echo-tactoe/src/session.ts
+  // src/session.ts
   var INVITE = 1;
   var ACCEPT = 2;
   var MOVE = 3;
@@ -508,66 +602,8 @@
     }
   };
 
-  // apps/echo-tactoe/src/app/audio.ts
-  async function openAudio() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("This browser cannot use the microphone here. Open the page from localhost or https.");
-    }
-    const Ctx = window.AudioContext ?? window.webkitAudioContext;
-    const ctx = new Ctx();
-    await ctx.resume();
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
-    });
-    const source = ctx.createMediaStreamSource(stream);
-    const tap = ctx.createScriptProcessor(4096, 1, 1);
-    const mute = ctx.createGain();
-    mute.gain.value = 0;
-    const out = ctx.createGain();
-    out.gain.value = 0.7;
-    out.connect(ctx.destination);
-    const listeners = /* @__PURE__ */ new Set();
-    let level = 0;
-    tap.onaudioprocess = (e) => {
-      const block = new Float32Array(e.inputBuffer.getChannelData(0));
-      let peak = 0;
-      for (const v of block) peak = Math.max(peak, Math.abs(v));
-      level = peak;
-      for (const cb of listeners) cb(block);
-    };
-    source.connect(tap);
-    tap.connect(mute);
-    mute.connect(ctx.destination);
-    return {
-      sampleRate: ctx.sampleRate,
-      level: () => level,
-      setVolume: (v) => {
-        out.gain.value = Math.min(1, Math.max(0, v));
-      },
-      play(samples) {
-        return new Promise((resolve) => {
-          const buf = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-          buf.getChannelData(0).set(samples);
-          const node = ctx.createBufferSource();
-          node.buffer = buf;
-          node.connect(out);
-          node.onended = () => setTimeout(resolve, 150);
-          node.start();
-        });
-      },
-      onSamples(cb) {
-        listeners.add(cb);
-        return () => listeners.delete(cb);
-      },
-      close() {
-        stream.getTracks().forEach((t) => t.stop());
-        void ctx.close();
-      }
-    };
-  }
-
-  // apps/echo-tactoe/src/app/main.ts
-  var $ = (id) => document.getElementById(id);
+  // src/app/main.ts
+  var $ = byId;
   var board = $("board");
   var status = $("status");
   var meter = $("meter");
@@ -644,9 +680,6 @@
   setInterval(() => {
     meter.style.width = `${Math.min(100, Math.round((audio?.level() ?? 0) * 200))}%`;
   }, 100);
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-    });
-  }
+  registerServiceWorker();
   render({ phase: "idle", me: null, board: Array(9).fill(null), turn: "X", outcome: null, line: null, unconfirmed: false, error: null, lastHeard: null });
 })();

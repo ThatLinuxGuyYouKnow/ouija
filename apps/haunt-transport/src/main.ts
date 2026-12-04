@@ -12,6 +12,7 @@ import {
   HauntReceiver,
   paintCalibrationQr,
   QR_STYLES,
+  registerServiceWorker,
   startHauntCalibration,
   startHauntCamera,
   startHauntSend,
@@ -19,17 +20,14 @@ import {
   type HauntCameraHandle,
   type HauntFile,
   type HauntSendHandle,
-  type QrCanvas,
   type QrStyle,
+  byId,
+  toQrCanvas,
 } from "@ouija/transports";
 
 const CHUNK_OPTIONS = [240, 320, 420, 512];
 
-function el<T extends HTMLElement>(id: string): T {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`haunt ui: missing element #${id}`);
-  return node as T;
-}
+const el = byId;
 
 function humanBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -65,30 +63,6 @@ function initTabs(): void {
   };
   tabSend.addEventListener("click", () => show("send"));
   tabReceive.addEventListener("click", () => show("receive"));
-}
-
-/* Adapt the real <canvas> to the skeleton's minimal QrCanvas shape
- * (its CanvasLike narrows fillStyle to string; the DOM type is wider). */
-function asQrCanvas(c: HTMLCanvasElement): QrCanvas {
-  return {
-    width: c.width,
-    height: c.height,
-    getContext(_kind: "2d") {
-      const ctx = c.getContext("2d");
-      if (!ctx) return null;
-      return {
-        get fillStyle(): string {
-          return String(ctx.fillStyle);
-        },
-        set fillStyle(v: string) {
-          ctx.fillStyle = v;
-        },
-        fillRect: (x: number, y: number, w: number, h: number): void => {
-          ctx.fillRect(x, y, w, h);
-        },
-      };
-    },
-  };
 }
 
 /* ---------------- SEND ---------------- */
@@ -131,7 +105,7 @@ function initSend(): void {
     handle = null;
     if (payloads.length === 0) return;
     const intervalMs = Number(speedSel.value);
-    handle = startHauntSend(asQrCanvas(canvas), payloads, { intervalMs, style: QR_STYLES.find((s) => s === styleSel.value) as QrStyle | undefined, onFrame: paintBar });
+    handle = startHauntSend(toQrCanvas(canvas), payloads, { intervalMs, style: QR_STYLES.find((s) => s === styleSel.value) as QrStyle | undefined, onFrame: paintBar });
     paused = false;
     btnPlay.textContent = "Pause haunting";
   };
@@ -190,7 +164,7 @@ function initSend(): void {
     handle?.stop();
     handle = null;
     try {
-      paintCalibrationQr(asQrCanvas(canvas));
+      paintCalibrationQr(toQrCanvas(canvas));
       spell.textContent = "CALIBRATION SPELL — hold still until the receiver says LOCKED";
       bar.style.width = "100%";
       meta.textContent = "Calibration spell held. Receiver: run Calibrate until LOCKED, then start the loop here.";
@@ -404,30 +378,9 @@ document.addEventListener("DOMContentLoaded", () => {
  * a one-tap reload. The user never deletes/reinstalls anything.
  */
 function initServiceWorker(): void {
-  if (!("serviceWorker" in navigator)) return;
   const banner = el<HTMLElement>("update-banner");
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController) banner.hidden = false;
-  });
   el<HTMLButtonElement>("update-reload").addEventListener("click", () => {
     window.location.reload();
   });
-  navigator.serviceWorker
-    .register("./sw.js")
-    .then((reg) => {
-      const check = () => {
-        reg.update().catch(() => {
-          /* offline — the cached shell keeps working; check again later */
-        });
-      };
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) check();
-      });
-      setInterval(check, 15 * 60 * 1000);
-      check();
-    })
-    .catch(() => {
-      /* SW unavailable (e.g. file://) — the app is still fully usable offline. */
-    });
+  registerServiceWorker({ onUpdate: () => (banner.hidden = false), checkEveryMs: 15 * 60 * 1000 });
 }

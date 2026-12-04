@@ -13,6 +13,10 @@ export * from "./qr-matrix.js";
 export * from "./qr-calibration.js";
 export * from "./qr-send.js";
 export * from "./qr-receive.js";
+export * from "./app-shell.js";
+export * from "./audio-device.js";
+export * from "./byte-codec.js";
+export * from "./link.js";
 
 export interface Transport {
   send(frame: Frame): Promise<void>;

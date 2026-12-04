@@ -14,7 +14,7 @@
  * burst, "a" is an ack whose payload is the bitmap).
  */
 import { frame, type Frame } from "@ouija/sync";
-import { TransportClosedError, type Transport } from "@ouija/transports";
+import { TransportClosedError, type Transport } from "./index.js";
 
 export interface LinkOptions {
   /** Payload bytes per frame. Smaller frames lose less when one sound is dropped. */

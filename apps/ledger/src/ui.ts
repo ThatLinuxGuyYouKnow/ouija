@@ -9,7 +9,7 @@ import type { Hex } from "@ouija/core";
 import type { ClaimStatus } from "./derive.js";
 import type { Ledger } from "./ledger.js";
 import { GAP_SEC } from "./sim.js";
-import type { LinkProgress } from "./link.js";
+import type { LinkProgress } from "@ouija/transports";
 import { describe, type SyncReport } from "./report.js";
 
 export interface ClaimRow {

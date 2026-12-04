@@ -13,7 +13,7 @@
  */
 import { chainOf, type Entry, type Evidence, type Hex, type Identity, type Store, type VerifyCache } from "@ouija/core";
 import { delta } from "@ouija/sync";
-import type { SoundLink } from "./link.js";
+import type { SoundLink } from "@ouija/transports";
 import { accept, findings, sealPeer, type SyncReport } from "./report.js";
 import {
   compactSummary,

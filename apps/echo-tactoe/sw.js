@@ -9,7 +9,7 @@
  *  - page loads: network first, cached shell when offline
  *  - other same-origin GETs: cache first, refreshed in the background
  */
-const ET_RELEASE = "0.1.0+e953513d"; // ET-RELEASE: rewritten by build.mjs
+const ET_RELEASE = "0.1.0+9157f869"; // ET-RELEASE: rewritten by build.mjs
 const CACHE = `echo-tactoe-${ET_RELEASE}`;
 const ASSETS = [
   "./",
@@ -18,7 +18,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./build/echo-tactoe.e953513d.js", // ET-BUNDLE: rewritten by build.mjs
+  "./build/echo-tactoe.9157f869.js", // ET-BUNDLE: rewritten by build.mjs
 ];
 
 self.addEventListener("install", (event) => {

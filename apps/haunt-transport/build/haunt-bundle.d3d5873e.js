@@ -776,13 +776,66 @@
     return done;
   }
 
-  // src/main.ts
-  var CHUNK_OPTIONS = [240, 320, 420, 512];
-  function el(id) {
+  // ../../packages/transports/src/app-shell.ts
+  function byId(id) {
     const node = document.getElementById(id);
-    if (!node) throw new Error(`haunt ui: missing element #${id}`);
+    if (!node) throw new Error(`missing element #${id}`);
     return node;
   }
+  function toQrCanvas(c) {
+    return {
+      width: c.width,
+      height: c.height,
+      getContext(_kind) {
+        const ctx = c.getContext("2d");
+        if (!ctx) return null;
+        return {
+          get fillStyle() {
+            return String(ctx.fillStyle);
+          },
+          set fillStyle(v) {
+            ctx.fillStyle = v;
+          },
+          fillRect: (x, y, w, h) => {
+            ctx.fillRect(x, y, w, h);
+          }
+        };
+      }
+    };
+  }
+  function registerServiceWorker(options = {}) {
+    if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+    const sw = navigator.serviceWorker;
+    const hadController = !!sw.controller;
+    if (options.onUpdate) {
+      const onUpdate = options.onUpdate;
+      sw.addEventListener("controllerchange", () => {
+        if (hadController) onUpdate();
+      });
+    }
+    sw.register("./sw.js").then((reg) => {
+      const every = options.checkEveryMs;
+      if (every === void 0) return;
+      const check = () => {
+        reg.update().catch(() => {
+        });
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) check();
+      });
+      setInterval(check, every);
+      check();
+    }).catch(() => {
+    });
+  }
+
+  // ../../packages/transports/src/byte-codec.ts
+  var enc2 = new TextEncoder();
+  var dec2 = new TextDecoder("utf-8", { fatal: true });
+
+  // src/main.ts
+  var CHUNK_OPTIONS = [240, 320, 420, 512];
+  var el = byId;
   function humanBytes(n) {
     if (n < 1024) return `${n} B`;
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
@@ -812,27 +865,6 @@
     };
     tabSend.addEventListener("click", () => show("send"));
     tabReceive.addEventListener("click", () => show("receive"));
-  }
-  function asQrCanvas(c) {
-    return {
-      width: c.width,
-      height: c.height,
-      getContext(_kind) {
-        const ctx = c.getContext("2d");
-        if (!ctx) return null;
-        return {
-          get fillStyle() {
-            return String(ctx.fillStyle);
-          },
-          set fillStyle(v) {
-            ctx.fillStyle = v;
-          },
-          fillRect: (x, y, w, h) => {
-            ctx.fillRect(x, y, w, h);
-          }
-        };
-      }
-    };
   }
   function initSend() {
     const fileInput = el("file-input");
@@ -867,7 +899,7 @@
       handle = null;
       if (payloads.length === 0) return;
       const intervalMs = Number(speedSel.value);
-      handle = startHauntSend(asQrCanvas(canvas), payloads, { intervalMs, style: QR_STYLES.find((s) => s === styleSel.value), onFrame: paintBar });
+      handle = startHauntSend(toQrCanvas(canvas), payloads, { intervalMs, style: QR_STYLES.find((s) => s === styleSel.value), onFrame: paintBar });
       paused = false;
       btnPlay.textContent = "Pause haunting";
     };
@@ -919,7 +951,7 @@
       handle?.stop();
       handle = null;
       try {
-        paintCalibrationQr(asQrCanvas(canvas));
+        paintCalibrationQr(toQrCanvas(canvas));
         spell.textContent = "CALIBRATION SPELL \u2014 hold still until the receiver says LOCKED";
         bar.style.width = "100%";
         meta.textContent = "Calibration spell held. Receiver: run Calibrate until LOCKED, then start the loop here.";
@@ -1097,26 +1129,10 @@
     initServiceWorker();
   });
   function initServiceWorker() {
-    if (!("serviceWorker" in navigator)) return;
     const banner = el("update-banner");
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController) banner.hidden = false;
-    });
     el("update-reload").addEventListener("click", () => {
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js").then((reg) => {
-      const check = () => {
-        reg.update().catch(() => {
-        });
-      };
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) check();
-      });
-      setInterval(check, 15 * 60 * 1e3);
-      check();
-    }).catch(() => {
-    });
+    registerServiceWorker({ onUpdate: () => banner.hidden = false, checkEveryMs: 15 * 60 * 1e3 });
   }
 })();

@@ -5,6 +5,7 @@
  */
 import { createIdentity, emptyStore, type Hex, type Identity, type Store } from "@ouija/core";
 import { decodeToken, encodeToken, fullMessage } from "@ouija/sync";
+import { registerServiceWorker } from "@ouija/transports";
 import { deriveMatch, MatchError } from "../match/derive.js";
 import { appendMatch, appendRun, runBodyFor } from "../match/entries.js";
 import { sealMatch } from "../match/seal.js";
@@ -82,9 +83,6 @@ function go(s: Screen, msg = ""): void {
   screen = s;
   notice = msg;
   render();
-
-// Offline play. Service workers need https or localhost, so this quietly does nothing from file://.
-if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => undefined);
 }
 
 function newMatch(rounds: number): void {
@@ -317,4 +315,4 @@ if (linked) {
 }
 
 // Offline play. Service workers need https or localhost, so this quietly does nothing from file://.
-if ("serviceWorker" in navigator && location.protocol !== "file:") void navigator.serviceWorker.register("./sw.js").catch(() => undefined);
+registerServiceWorker();

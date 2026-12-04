@@ -1,12 +1,10 @@
-import { AcousticTransport } from "@ouija/transports";
+import { AcousticTransport, byId, openAudio, registerServiceWorker, SoundLink, type AudioDevice } from "@ouija/transports";
 import { Ledger, type KeyValue } from "../ledger.js";
-import { SoundLink } from "../link.js";
 import { soundSync } from "../sync.js";
 import { importToken, offerChunks, offerToken, TokenReader } from "../token.js";
 import { balanceLines, claimRows, estimateSeconds, progressText, reportView } from "../ui.js";
-import { openAudio, type AudioDevice } from "./audio.js";
 
-const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const $ = byId;
 const kv: KeyValue = localStorage;
 const now = (): number => Date.now(); // informational clock only; never trusted
 const randomBytes = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
@@ -208,7 +206,7 @@ function boot(): void {
   const saved = Ledger.load(kv, now);
   if (saved) start(saved);
   else $("setup").hidden = false;
-  if ("serviceWorker" in navigator) void navigator.serviceWorker.register("./sw.js").catch(() => {});
+  registerServiceWorker();
 }
 
 boot();
