@@ -11,7 +11,7 @@
  * checkpoints) is a few hundred bytes in all.
  * The ledger layer never touches audio: it uses `SoundLink`, which uses any `Transport`.
  */
-import { type Entry, type Evidence, type Hex, type Identity, type Store, type VerifyCache } from "@ouija/core";
+import { chainOf, type Entry, type Evidence, type Hex, type Identity, type Store, type VerifyCache } from "@ouija/core";
 import { delta } from "@ouija/sync";
 import type { SoundLink } from "./link.js";
 import { accept, findings, sealPeer, type SyncReport } from "./report.js";
@@ -24,6 +24,7 @@ import {
   encodeHello,
   encodeReply,
   expandSummary,
+  type CompactSummary,
   type Hello,
 } from "./wire.js";
 
@@ -47,10 +48,32 @@ export interface Exchanged {
 
 export type Role = "initiator" | "responder";
 
-const helloOf = (p: Party): Hello => ({ me: p.identity.id, name: p.name, summary: compactSummary(p.store) });
+/**
+ * What I owe the peer: what `delta` says is missing, plus my own newest
+ * entries when the peer has seen further along my chain than I hold. An
+ * honest phone is never behind the peer's view of its own log, so that means
+ * a lost backup or a rewritten log, and the peer needs to see my head to be
+ * able to tell. Costs nothing in the normal case.
+ */
+function owedTo(mine: Store, known: Store, me: Hex, theirs: CompactSummary): Entry[] {
+  const out = new Map(delta(known, expandSummary(known, theirs)).map((e) => [e.id, e] as const));
+  const ahead = theirs.find((c) => me.startsWith(c.author));
+  const mineChain = chainOf(mine, me);
+  const head = mineChain[mineChain.length - 1];
+  if (ahead && head && ahead.seq > head.seq) for (const e of mineChain) if (e.seq === head.seq) out.set(e.id, e);
+  return [...out.values()];
+}
 
-/** Steps 1 to 3: swap heads, then each side sends only what the other lacks. */
+const helloOf = (p: Party, store: Store): Hello => ({ me: p.identity.id, name: p.name, summary: compactSummary(store) });
+
+/**
+ * Steps 1 to 3: swap heads, then each side sends only what the other lacks.
+ * My own log is re-verified first: an entry that no longer matches its
+ * signature (edited in storage) is refused, reported, and left out of my
+ * heads, so the other side sends me the genuine copy again.
+ */
 export async function exchange(role: Role, link: SoundLink, me: Party): Promise<Exchanged> {
+  const own = accept(me.store, [], me.cache);
   let bytesSent = 0;
   let bytesReceived = 0;
   const send = async (blob: number, bytes: Uint8Array) => {
@@ -64,18 +87,18 @@ export async function exchange(role: Role, link: SoundLink, me: Party): Promise<
   };
 
   if (role === "initiator") {
-    await send(1, encodeHello(helloOf(me)));
+    await send(1, encodeHello(helloOf(me, own.store)));
     const { hello, entries } = decodeReply(await hear(2));
-    const got = accept(me.store, entries, me.cache);
-    const owed = delta(got.store, expandSummary(got.store, hello.summary));
+    const got = accept(own.store, entries, me.cache);
+    const owed = owedTo(own.store, got.store, me.identity.id, hello.summary);
     await send(3, encodeEntries(owed));
-    return { store: got.store, peer: { key: hello.me, name: hello.name }, added: got.added, rejected: got.rejected, bytesSent, bytesReceived };
+    return { store: got.store, peer: { key: hello.me, name: hello.name }, added: got.added, rejected: [...own.rejected, ...got.rejected], bytesSent, bytesReceived };
   }
   const theirs = decodeHello(await hear(1));
-  const owed = delta(me.store, expandSummary(me.store, theirs.summary));
-  await send(2, encodeReply(helloOf(me), owed));
-  const got = accept(me.store, decodeEntries(await hear(3)), me.cache);
-  return { store: got.store, peer: { key: theirs.me, name: theirs.name }, added: got.added, rejected: got.rejected, bytesSent, bytesReceived };
+  const owed = owedTo(own.store, own.store, me.identity.id, theirs.summary);
+  await send(2, encodeReply(helloOf(me, own.store), owed));
+  const got = accept(own.store, decodeEntries(await hear(3)), me.cache);
+  return { store: got.store, peer: { key: theirs.me, name: theirs.name }, added: got.added, rejected: [...own.rejected, ...got.rejected], bytesSent, bytesReceived };
 }
 
 /**

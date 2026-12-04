@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ouija Ledger: signed claims, synced by sound</title>
+  <meta name="theme-color" content="#10131a" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <h1>Ouija Ledger</h1>
+    <p class="sub">Signed claims between two people. No server, no internet. Phones sync by sound.</p>
+
+    <section id="setup" hidden>
+      <h2>Who are you?</h2>
+      <p>A key is made on this phone and stays here. The name is a label other people see after a sync; it is not proof of who you are.</p>
+      <form id="setup-form" class="row">
+        <input id="name" maxlength="24" placeholder="Your name" autocomplete="off" required />
+        <button class="primary">Start</button>
+      </form>
+    </section>
+
+    <section id="app" hidden>
+      <p class="me">You are <b id="me-name"></b> <code id="me-key"></code></p>
+      <nav>
+        <button id="tab-ledger" class="tab on">Ledger</button>
+        <button id="tab-sync" class="tab">Sync</button>
+      </nav>
+
+      <div id="view-ledger">
+        <p id="balance" class="balance"></p>
+        <ul id="peers" class="peers"></ul>
+        <form id="claim-form" class="card">
+          <h2>New claim</h2>
+          <div class="row">
+            <input id="amount" type="number" inputmode="numeric" min="0" step="1" placeholder="Amount" required />
+            <input id="note" maxlength="80" placeholder="What for (e.g. 10 units)" />
+          </div>
+          <button class="primary">Sign and add</button>
+          <p id="claim-error" class="error" role="alert"></p>
+        </form>
+        <ul id="claims" class="claims"></ul>
+        <p class="fine">Nothing is deleted. A claim stays on the list as pending, agreed or disputed.</p>
+      </div>
+
+      <div id="view-sync" hidden>
+        <div class="card">
+          <h2>Sync by sound</h2>
+          <p>Put the phones close, volume up. One taps <b>Listen</b>, then the other taps <b>Send</b>. Only what the other phone is missing is played.</p>
+          <div class="row">
+            <button id="listen" class="big">Listen</button>
+            <button id="send" class="big primary">Send</button>
+          </div>
+          <label class="vol">Volume <input id="volume" type="range" min="0.1" max="1" step="0.05" value="0.7" /></label>
+          <div class="meterbox" title="microphone level"><div id="meter"></div></div>
+          <p id="sync-status" role="status"></p>
+          <button id="cancel" hidden>Stop</button>
+        </div>
+
+        <details class="card" id="token-card">
+          <summary>Copy and paste instead</summary>
+          <p>Works without sound, and suits long logs. It carries your whole log (compressed), not just what is missing.</p>
+          <button id="make-token">Copy my token</button>
+          <textarea id="token-out" readonly rows="3" placeholder="Your token appears here"></textarea>
+          <textarea id="token-in" rows="3" placeholder="Paste their token here (or all its pieces, one per line)"></textarea>
+          <button id="use-token">Merge their token</button>
+          <p id="token-status" role="status"></p>
+        </details>
+
+        <h2>Verification reports</h2>
+        <ul id="reports" class="reports"></ul>
+      </div>
+    </section>
+    <p class="fine">Guarantees: edits to past entries are detectable by anyone holding an earlier head; every entry is signed by its author; two different entries at one position are shown as evidence; counter-signed checkpoints limit backdating after a sync. Not guaranteed: real-world time, or an author rewriting their log before anyone saw it.</p>
+  </main>
+  <script src="./build/ledger.92f75d2b.js"></script>
+</body>
+</html>

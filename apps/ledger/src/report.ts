@@ -92,6 +92,6 @@ export function describe(f: Finding, label: (key: Hex) => string): string {
     case "bad-signature":
       return `Entry ${ev.id.slice(0, 8)} was refused: its signature does not match its content. It was altered or forged.`;
     case "bad-id":
-      return `Entry ${ev.id.slice(0, 8)} was refused: it is malformed or its id does not match its content.`;
+      return `Entry ${ev.id.slice(0, 8)} was refused: it does not match its own id, so it was altered or is malformed.`;
   }
 }

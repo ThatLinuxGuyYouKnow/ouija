@@ -230,11 +230,26 @@ export interface Hello {
   summary: CompactSummary;
 }
 
-/** `summarize(store)` with author keys and head ids cut to 8 bytes. */
+/** `summarize` with author keys and head ids cut to 8 bytes. */
 export type CompactSummary = { author: Hex; seq: number; ids: Hex[] }[];
 
+/**
+ * The entries whose whole chain back to seq 0 is present. A head only claims
+ * what sits below it, so an entry stranded above a hole (its predecessor was
+ * refused) must not count: leaving it out makes the peer send that author's
+ * entries again and fills the hole.
+ */
+function contiguous(store: Store): Store {
+  const kept = new Map<Hex, Entry>();
+  const bySeq = [...store.entries.values()].sort((a, b) => a.seq - b.seq);
+  for (const e of bySeq) {
+    if (e.seq === 0 ? e.prev === null : e.prev !== null && kept.get(e.prev)?.author === e.author && kept.get(e.prev)?.seq === e.seq - 1) kept.set(e.id, e);
+  }
+  return { entries: kept };
+}
+
 export function compactSummary(store: Store): CompactSummary {
-  return Object.entries(summarize(store)).map(([author, s]) => ({
+  return Object.entries(summarize(contiguous(store))).map(([author, s]) => ({
     author: author.slice(0, PREFIX * 2),
     seq: s.seq,
     ids: s.ids.map((i) => i.slice(0, PREFIX * 2)),

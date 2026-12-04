@@ -1,0 +1,25 @@
+:root { color-scheme: dark; --bg:#10131a; --fg:#e8ecf3; --accent:#6ad0b4; --card:#1a2030; --line:#34405a; --bad:#ff7a7a; --warn:#ffcf6a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 system-ui,sans-serif; min-height:100vh; }
+main { max-width:30rem; margin:0 auto; padding:1rem; }
+h1 { margin:.2rem 0; color:var(--accent); } h2 { font-size:1.05rem; margin:.2rem 0 .5rem; }
+.sub,.fine { opacity:.75; } .fine { font-size:.78rem; margin-top:1.5rem; }
+.row { display:flex; gap:.6rem; margin:.5rem 0; }
+input,textarea,button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:.5rem; padding:.55rem .7rem; }
+input { flex:1; min-width:0; } textarea { width:100%; margin:.4rem 0; font:12px/1.3 ui-monospace,monospace; }
+button { cursor:pointer; } button.primary { border-color:var(--accent); color:var(--accent); } button.big { flex:1; padding:.9rem; font-size:1.05rem; }
+nav { display:flex; gap:.4rem; margin:.6rem 0; } .tab { flex:1; } .tab.on { border-color:var(--accent); color:var(--accent); }
+.card { background:#151a26; border:1px solid var(--line); border-radius:.7rem; padding:.8rem; margin:.8rem 0; }
+.me code { opacity:.6; font-size:.8rem; }
+.balance { font-size:1.3rem; font-weight:700; margin:.6rem 0 .2rem; } .peers { list-style:none; padding:0; margin:0 0 .6rem; opacity:.8; }
+.claims,.reports { list-style:none; padding:0; margin:0; }
+.claim,.report { border:1px solid var(--line); border-radius:.6rem; padding:.6rem .75rem; margin:.5rem 0; background:var(--card); }
+.claim .top { display:flex; justify-content:space-between; gap:.5rem; font-weight:600; }
+.badge { font-size:.8rem; font-weight:500; } .agreed { border-left:4px solid var(--accent); } .pending { border-left:4px solid var(--warn); } .disputed { border-left:4px solid var(--bad); }
+.claim .acts { display:flex; gap:.5rem; margin-top:.4rem; } .claim .acts button { flex:1; }
+.reason { font-size:.85rem; opacity:.85; margin:.2rem 0 0; }
+.report.bad { border-color:var(--bad); } .report.ok { border-color:var(--accent); }
+.report p,.report li { font-size:.88rem; margin:.2rem 0; } .report ul { padding-left:1.1rem; margin:.3rem 0; } .report .finding { color:var(--bad); }
+.meterbox { height:.45rem; background:#222b3d; border-radius:.3rem; overflow:hidden; } #meter { height:100%; width:0; background:var(--accent); }
+.vol { display:block; margin:.8rem 0 .4rem; } .error { color:var(--bad); min-height:1.2em; margin:.3rem 0 0; font-size:.88rem; }
+[hidden] { display:none !important; }

@@ -7,3 +7,5 @@ export * from "./sync.js";
 export * from "./token.js";
 export * from "./ledger.js";
 export * from "./sim.js";
+export * from "./ui.js";
+export * from "./demo.js";

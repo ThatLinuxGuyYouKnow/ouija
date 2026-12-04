@@ -20,6 +20,8 @@ export type ClaimStatus = "pending" | "agreed" | "disputed";
 export interface ClaimView {
   id: Hex;
   author: Hex;
+  /** The counterparty the claim names, if any. */
+  to: Hex | null;
   /** Who is on the other side: the named `to`, else the lowest key among the ackers, else null. */
   counterparty: Hex | null;
   amount: number;
@@ -62,6 +64,7 @@ export function deriveClaims(store: Store): ClaimView[] {
     out.push({
       id: entry.id,
       author: entry.author,
+      to: body.to,
       counterparty: body.to ?? ackedBy[0] ?? disputedBy[0]?.author ?? null,
       amount: body.amount,
       note: body.note,
