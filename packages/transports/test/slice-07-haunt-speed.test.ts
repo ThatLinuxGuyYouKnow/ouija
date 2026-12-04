@@ -15,8 +15,8 @@ import { chunkBlob, dropletMask, FountainDecoder, makeDroplet } from "../src/fou
 import { decodeDroplet, encodeDroplet, fromBase44, toBase44 } from "../src/wire.js";
 import { defaultRepair, encodeHauntFile, HauntReceiver, type HauntFile } from "../src/haunt.js";
 import { encodeQrMatrix, type QrFactory } from "../src/qr-matrix.js";
-import { paintHauntQr, EMBLEMS, EMBLEM_SIZE, QR_STYLES, type QrStyle } from "../src/send.js";
-import { computeRoi, scanPixels } from "../src/receive.js";
+import { paintHauntQr, EMBLEMS, EMBLEM_SIZE, QR_STYLES, type QrStyle } from "../src/qr-send.js";
+import { computeRoi, scanPixels } from "../src/qr-receive.js";
 
 function loadVendor<T>(file: string): T {
   const module = { exports: {} as unknown };

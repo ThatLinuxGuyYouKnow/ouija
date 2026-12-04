@@ -1,7 +1,7 @@
 # Haunt Transport
 
 Offline multimedia **send / receive** over **looping animated Halloween QR** —
-built *on top of* the Ouija skeleton, which is **byte-for-byte untouched**
+built *on top of* the Ouija skeleton. The fountain/wire/pack/QR send+scan code now lives in `@ouija/transports`; this app only imports it
 (see "Skeleton reuse" below).
 
 ## The two modes

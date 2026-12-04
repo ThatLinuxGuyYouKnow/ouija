@@ -29,7 +29,7 @@ import {
   CalibrationTracker,
   type CalibrationState,
   type QrCorners,
-} from "./calibration.js";
+} from "./qr-calibration.js";
 
 export interface JsQrResult {
   data: string;

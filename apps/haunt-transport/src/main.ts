@@ -3,11 +3,25 @@
  * No network calls anywhere: file bytes never leave the device except
  * through the animated QR on the send canvas.
  */
-import { countHauntFrames, defaultRepair, encodeHauntFile, HauntReceiver, type HauntFile } from "./haunt.js";
-import { paintCalibrationQr, QR_STYLES, startHauntSend, type HauntSendHandle, type QrStyle } from "./send.js";
-import type { QrCanvas } from "@ouija/transports";
-import { addPastedPayloads, startHauntCamera, startHauntCalibration, type HauntCameraHandle } from "./receive.js";
-import { CALIBRATION_MESSAGES, type CalibrationState } from "./calibration.js";
+import {
+  addPastedPayloads,
+  CALIBRATION_MESSAGES,
+  countHauntFrames,
+  defaultRepair,
+  encodeHauntFile,
+  HauntReceiver,
+  paintCalibrationQr,
+  QR_STYLES,
+  startHauntCalibration,
+  startHauntCamera,
+  startHauntSend,
+  type CalibrationState,
+  type HauntCameraHandle,
+  type HauntFile,
+  type HauntSendHandle,
+  type QrCanvas,
+  type QrStyle,
+} from "@ouija/transports";
 
 const CHUNK_OPTIONS = [240, 320, 420, 512];
 

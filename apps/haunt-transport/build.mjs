@@ -23,7 +23,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -41,6 +41,13 @@ function loadEsbuild() {
 }
 
 const esbuild = loadEsbuild();
+
+// The QR libraries live in packages/transports/vendor (single source of truth);
+// copy them next to index.html so the static page can load them offline.
+mkdirSync(join(here, "vendor"), { recursive: true });
+for (const f of ["qrcode.js", "jsQR.js", "README.md"]) {
+  copyFileSync(join(here, "..", "..", "packages", "transports", "vendor", f), join(here, "vendor", f));
+}
 
 const result = await esbuild.build({
   entryPoints: [join(here, "src", "main.ts")],

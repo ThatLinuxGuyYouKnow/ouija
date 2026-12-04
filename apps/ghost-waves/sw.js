@@ -9,7 +9,7 @@
  *  - page loads: network first, cached shell when offline
  *  - other same-origin GETs: cache first, refreshed in the background
  */
-const GW_RELEASE = "0.0.0+9c9679be"; // GW-RELEASE: rewritten by build.mjs
+const GW_RELEASE = "0.0.0+d64a1dde"; // GW-RELEASE: rewritten by build.mjs
 const CACHE = `ghost-waves-${GW_RELEASE}`;
 const ASSETS = [
   "./",
@@ -18,7 +18,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./build/ghost-waves.9c9679be.js", // GW-BUNDLE: rewritten by build.mjs
+  "./build/ghost-waves.d64a1dde.js", // GW-BUNDLE: rewritten by build.mjs
 ];
 
 self.addEventListener("install", (event) => {

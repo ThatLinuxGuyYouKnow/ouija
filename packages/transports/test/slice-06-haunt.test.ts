@@ -16,15 +16,15 @@ import {
   type HauntFile,
 } from "../src/haunt.js";
 import { encodeQrMatrix } from "../src/qr-matrix.js";
-import { paintHauntQr, HAUNT_QUIET_MODULES, startHauntSend } from "../src/send.js";
-import { computeFrameCrop, scanCalibrationPixels, scanPixels } from "../src/receive.js";
+import { paintHauntQr, HAUNT_QUIET_MODULES, startHauntSend } from "../src/qr-send.js";
+import { computeFrameCrop, scanCalibrationPixels, scanPixels } from "../src/qr-receive.js";
 import {
   CALIBRATION_HITS_NEEDED,
   CALIBRATION_PAYLOAD,
   CalibrationTracker,
   judgeCalibrationHit,
   type QrCorners,
-} from "../src/calibration.js";
+} from "../src/qr-calibration.js";
 
 function shuffled<T>(arr: T[], seed: number): T[] {
   let s = seed;
@@ -173,7 +173,7 @@ describe("send loop (skeleton draw + stub matrix lib)", () => {
         const id = nextId++;
         timers.set(id, cb);
         return id as never;
-      }) as typeof setInterval,
+      }) as unknown as typeof setInterval,
       ((id: number) => {
         timers.delete(id);
       }) as typeof clearInterval,

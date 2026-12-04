@@ -2726,6 +2726,15 @@
     return checkpoint(store2, identity, head.id, hlc2);
   }
 
+  // ../../packages/transports/src/wire.ts
+  var ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:";
+  var BASE = ALPHABET.length;
+  var INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
+
+  // ../../packages/transports/src/haunt.ts
+  var HAUNT_MAGIC = "HAUNT1";
+  var MAGIC_BYTES = new TextEncoder().encode(HAUNT_MAGIC);
+
   // src/exchange.ts
   var MAX_TOKEN_CHARS = 2e5;
   var MAX_TOKEN_ENTRIES = 2e3;

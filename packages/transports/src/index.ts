@@ -5,6 +5,13 @@ export * from "./token.js";
 export * from "./qr.js";
 export * from "./qr-dom.js";
 export * from "./lan.js";
+export * from "./fountain.js";
+export * from "./wire.js";
+export * from "./haunt.js";
+export * from "./qr-matrix.js";
+export * from "./qr-calibration.js";
+export * from "./qr-send.js";
+export * from "./qr-receive.js";
 
 export interface Transport {
   send(frame: Frame): Promise<void>;

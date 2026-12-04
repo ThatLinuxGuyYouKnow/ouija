@@ -33,7 +33,7 @@
   // ../../packages/sync/src/token.ts
   var TOKEN_PREFIX = `OUIJA${PROTOCOL_VERSION}`;
 
-  // src/fountain.ts
+  // ../../packages/transports/src/fountain.ts
   function rng(id, n) {
     let s = (Math.imul(id ^ 2654435769, 2246822507) ^ Math.imul(n + 1, 3266489909)) >>> 0;
     s = s === 0 ? 19088743 : s;
@@ -141,7 +141,7 @@
     }
   };
 
-  // src/wire.ts
+  // ../../packages/transports/src/wire.ts
   var ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:";
   var BASE = ALPHABET.length;
   var INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
@@ -218,7 +218,7 @@
     };
   }
 
-  // src/haunt.ts
+  // ../../packages/transports/src/haunt.ts
   var HauntError = class extends Error {
     constructor(message, options) {
       super(message, options);
@@ -335,7 +335,7 @@
     }
   };
 
-  // src/qr-matrix.ts
+  // ../../packages/transports/src/qr-matrix.ts
   function globalFactory() {
     const g = globalThis;
     return typeof g.qrcode === "function" ? g.qrcode : null;
@@ -357,7 +357,7 @@
     return matrix;
   }
 
-  // src/calibration.ts
+  // ../../packages/transports/src/qr-calibration.ts
   var CALIBRATION_PAYLOAD = "HAUNT-CALIBRATION-1";
   var CALIBRATION_HITS_NEEDED = 5;
   var TOO_FAR_BELOW = 0.35;
@@ -452,7 +452,7 @@
     }
   };
 
-  // src/send.ts
+  // ../../packages/transports/src/qr-send.ts
   function paintCalibrationQr(canvas) {
     paintHauntQr(canvas, encodeQrMatrix(CALIBRATION_PAYLOAD));
   }
@@ -569,7 +569,7 @@
     };
   }
 
-  // src/receive.ts
+  // ../../packages/transports/src/qr-receive.ts
   function globalJsQr() {
     const g = globalThis;
     return typeof g.jsQR === "function" ? g.jsQR : null;
@@ -677,12 +677,12 @@
       if (stopped) return;
       const started = performance.now();
       try {
-        const frame = session.grab(roi);
-        if (frame) {
-          const origin = frame.roi;
-          let full = { w: frame.width, h: frame.height };
+        const frame2 = session.grab(roi);
+        if (frame2) {
+          const origin = frame2.roi;
+          let full = { w: frame2.width, h: frame2.height };
           if (origin) full = { w: scratch.width, h: scratch.height };
-          const file = scanPixels(frame.data, frame.width, frame.height, receiver, void 0, {
+          const file = scanPixels(frame2.data, frame2.width, frame2.height, receiver, void 0, {
             tryInverted: misses >= INVERT_AFTER_MISSES && misses % INVERT_AFTER_MISSES === 0,
             onLocation: (loc) => {
               if (!loc) {
@@ -736,9 +736,9 @@
     const poll = () => {
       if (stopped) return;
       try {
-        const frame = session.grab();
-        if (!frame) return;
-        events.onState(scanCalibrationPixels(frame.data, frame.width, frame.height, tracker));
+        const frame2 = session.grab();
+        if (!frame2) return;
+        events.onState(scanCalibrationPixels(frame2.data, frame2.width, frame2.height, tracker));
       } catch (e) {
         events.onError?.(e);
       }

@@ -15,9 +15,9 @@
  * flicker, spell counter) lives entirely in CSS around the canvas — never on
  * the modules themselves, so phones and receive mode keep scanning.
  */
-import type { QrCanvas } from "@ouija/transports";
+import type { QrCanvas } from "./qr-dom.js";
 import { encodeQrMatrix } from "./qr-matrix.js";
-import { CALIBRATION_PAYLOAD } from "./calibration.js";
+import { CALIBRATION_PAYLOAD } from "./qr-calibration.js";
 
 export { CALIBRATION_PAYLOAD };
 
