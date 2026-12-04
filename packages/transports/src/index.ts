@@ -8,6 +8,7 @@ export * from "./lan.js";
 export * from "./fountain.js";
 export * from "./wire.js";
 export * from "./haunt.js";
+export * from "./acoustic.js";
 export * from "./qr-matrix.js";
 export * from "./qr-calibration.js";
 export * from "./qr-send.js";

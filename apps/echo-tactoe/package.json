@@ -1,0 +1,17 @@
+{
+  "name": "@ouija/echo-tactoe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "Tic-tac-toe for two phones, played by sound. No internet, no pairing: each move is a short melody the other phone hears.",
+  "scripts": {
+    "build": "node ./build.mjs",
+    "test": "vitest run --root ../.. apps/echo-tactoe/test"
+  },
+  "dependencies": {
+    "@ouija/sync": "workspace:*",
+    "@ouija/transports": "workspace:*"
+  }
+}

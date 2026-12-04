@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Echo Tac Toe: tic-tac-toe played by sound</title>
+  <meta name="theme-color" content="#0b0610" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <h1>Echo Tac Toe</h1>
+    <p class="sub">Two phones. No internet. Every move is a sound the other phone hears.</p>
+    <section id="setup">
+      <ol>
+        <li>Put the phones about a metre apart, volume up.</li>
+        <li>One player taps <b>Host</b> (plays X, moves first). The other taps <b>Join</b>.</li>
+        <li>Allow the microphone when asked.</li>
+      </ol>
+      <div class="row"><button id="host" class="big">Host (X)</button><button id="join" class="big">Join (O)</button></div>
+    </section>
+    <section id="game" hidden>
+      <div id="board" role="grid"></div>
+      <p id="status" role="status"></p>
+      <button id="rematch" hidden>Play again</button>
+      <label class="vol">Volume <input id="volume" type="range" min="0.1" max="1" step="0.05" value="0.7" /></label>
+      <div class="meterbox" title="microphone level"><div id="meter"></div></div>
+      <ul id="log"></ul>
+    </section>
+    <p class="fine">Moves are not signed. Anyone who can play a sound near your phone can send a move.</p>
+  </main>
+  <script src="./build/echo-tactoe.e953513d.js"></script>
+</body>
+</html>
