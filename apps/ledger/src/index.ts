@@ -4,4 +4,6 @@ export * from "./wire.js";
 export * from "./link.js";
 export * from "./report.js";
 export * from "./sync.js";
+export * from "./token.js";
 export * from "./ledger.js";
+export * from "./sim.js";

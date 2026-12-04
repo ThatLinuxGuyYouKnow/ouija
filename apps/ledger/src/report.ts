@@ -10,7 +10,7 @@
  * It cannot show an author rewriting their own log before anyone saw it, and
  * the clocks in it are not real time.
  */
-import { checkpoint, headOf, merge, storeOf, verifyStore, evidenceKey, type Entry, type Evidence, type Hex, type Identity, type Store, type VerifyCache } from "@ouija/core";
+import { CHECKPOINT_KIND, chainOf, checkpoint, merge, storeOf, verifyStore, evidenceKey, type Entry, type Evidence, type Hex, type Identity, type Store, type VerifyCache } from "@ouija/core";
 import { nextHlc } from "./kinds.js";
 
 export type FindingKind = "tampered" | "equivocation" | "missing-link" | "rewrote-history";
@@ -58,12 +58,18 @@ export function findings(store: Store, rejected: Evidence[], cache?: VerifyCache
 }
 
 /**
- * `identity` counter-signs `peer`'s current head, if I hold one. Returns the
- * store unchanged and `entry: null` when I hold nothing of theirs.
+ * `identity` counter-signs the newest real (non-checkpoint) entry of `peer`'s
+ * that I hold. Checkpoints are not attested in turn, otherwise every sync
+ * would add two more entries forever, and a head with nothing real after it
+ * adds nothing to attest. Returns the store unchanged and `entry: null` when
+ * the peer has no such entry, or I already attested exactly that one.
  */
 export function sealPeer(store: Store, identity: Identity, peer: Hex, wallNow: number): { store: Store; entry: Entry | null } {
-  const head = headOf(store, peer);
+  const theirs = chainOf(store, peer).filter((e) => e.kind !== CHECKPOINT_KIND);
+  const head = theirs[theirs.length - 1];
   if (!head) return { store, entry: null };
+  const done = chainOf(store, identity.id).some((e) => e.kind === CHECKPOINT_KIND && e.deps[peer] === head.id);
+  if (done) return { store, entry: null };
   return checkpoint(store, identity, head.id, nextHlc(store, identity, wallNow));
 }
 

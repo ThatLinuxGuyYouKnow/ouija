@@ -79,15 +79,15 @@ export async function exchange(role: Role, link: SoundLink, me: Party): Promise<
 }
 
 /**
- * Steps 4 and 5: each side signs the other's head and sends that one entry.
- * The responder signs after it has received the initiator's checkpoint, so
- * the responder's checkpoint covers the initiator's whole log including it.
+ * Steps 4 and 5: each side signs the newest real entry of the other's (decided
+ * from the store both now share, before either checkpoint is sent) and sends
+ * that one entry. See `sealPeer` for when nothing is written.
  */
 export async function seal(role: Role, link: SoundLink, me: Party, ex: Exchanged): Promise<{ store: Store; mine: Entry | null; theirs: Entry[]; rejected: Evidence[]; bytesSent: number; bytesReceived: number }> {
-  let store = ex.store;
+  const s = sealPeer(ex.store, me.identity, ex.peer.key, me.now());
+  let store = s.store;
   let bytesSent = 0;
   let bytesReceived = 0;
-  let mine: Entry | null = null;
   let theirs: Entry[] = [];
   const rejected: Evidence[] = [];
   const take = async (blob: number) => {
@@ -97,24 +97,21 @@ export async function seal(role: Role, link: SoundLink, me: Party, ex: Exchanged
     const got = accept(store, entries, me.cache);
     store = got.store;
     rejected.push(...got.rejected);
-    return entries;
+    theirs = entries.filter((e) => store.entries.has(e.id));
   };
   const give = async (blob: number) => {
-    const s = sealPeer(store, me.identity, ex.peer.key, me.now());
-    store = s.store;
-    mine = s.entry;
     const bytes = encodeEntries(s.entry ? [s.entry] : []);
     bytesSent += bytes.length;
     await link.send(blob, bytes);
   };
   if (role === "initiator") {
     await give(4);
-    theirs = await take(5);
+    await take(5);
   } else {
-    theirs = await take(4);
+    await take(4);
     await give(5);
   }
-  return { store, mine, theirs: theirs.filter((e) => store.entries.has(e.id)), rejected, bytesSent, bytesReceived };
+  return { store, mine: s.entry, theirs, rejected, bytesSent, bytesReceived };
 }
 
 /** A whole sync, report included. The caller adopts `store` and keeps `report`. */

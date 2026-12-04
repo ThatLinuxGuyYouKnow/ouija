@@ -84,6 +84,14 @@ export class SoundLink {
     void this.pump();
   }
 
+  /** Forgets every blob heard or acknowledged so far. Call before starting a new sync on a link that has been used. */
+  reset(): void {
+    for (const s of this.incoming.values()) if (s.idle) clearTimeout(s.idle);
+    this.incoming.clear();
+    this.acks.clear();
+    this.wake();
+  }
+
   /** Stops timers. The caller still owns (and closes) the transport. */
   close(): void {
     this.closed = true;

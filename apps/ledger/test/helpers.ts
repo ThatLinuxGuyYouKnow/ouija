@@ -58,3 +58,21 @@ import { checkpoint } from "@ouija/core";
 function checkpointOf(store: Store, me: Identity, head: Hex, wall: number) {
   return checkpoint(store, me, head, { wall, counter: 0 });
 }
+
+import { soundSync, Ledger, type Party } from "../src/index.js";
+import type { Room } from "../src/sim.js";
+export { FAST, prng, room, type Room } from "../src/sim.js";
+
+export function person(seed: number, name: string): Ledger {
+  return Ledger.create(() => seedOf(seed), name, ticker(1_000_000 * seed));
+}
+
+/** Runs one full sound sync between two ledgers and has both adopt the result. */
+export async function syncOver(r: Room, a: Ledger, b: Ledger) {
+  r.a.reset();
+  r.b.reset();
+  const [ra, rb] = await Promise.all([soundSync("initiator", r.a, a as Party), soundSync("responder", r.b, b as Party)]);
+  a.adopt(ra);
+  b.adopt(rb);
+  return { a: ra.report, b: rb.report };
+}
