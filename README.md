@@ -102,7 +102,7 @@ Offline file send and receive over a looping animated QR, built on the same tran
 
 ## Repository notes
 
-- `.kiro/` holds the specs, steering and hooks the project was built with. It stays committed. The specs `app-incident` and `app-ghost-waves` describe apps that were dropped from the submission.
+- `.kiro/` holds the specs, steering and hooks the project was built with. It stays committed. The specs `app-incident` and `app-ghost-waves` describe apps that were dropped from the submission and are no longer maintained, and other specs may still mention the old `apps/` paths, so expect drift.
 - Tests: Vitest and fast-check; every core invariant has a property test. `pnpm test` and `pnpm typecheck` must pass before a change is done.
 
 ## License
