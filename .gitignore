@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+vo-work/
+vo-work-*/
 *.log
 .DS_Store
 # NOTE: never ignore .kiro/ (required for hackathon submission)

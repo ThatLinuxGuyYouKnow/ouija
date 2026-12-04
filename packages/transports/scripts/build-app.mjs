@@ -1,5 +1,5 @@
 /**
- * Shared offline bundler for every Ouija PWA (ledger, haunt, echo-tactoe, ghost-waves).
+ * Shared offline bundler for every Ouija PWA (ledger, haunt-transport).
  *
  * Bundles the app entry and the skeleton packages into one file named by content hash
  * (build/<bundleName>.<8hex>.js), points index.html at it, and stamps sw.js with the release

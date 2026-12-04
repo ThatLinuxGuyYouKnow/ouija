@@ -1,0 +1,8 @@
+# Voiceover segments for apps/ledger/sync-demo.mp4 (39.83 s: 3 s title + demo).
+# Format per line: START_SECONDS|TEXT  (blank lines and # lines ignored)
+0.4|Ouija Ledger. Signed claims between two people. No server, no internet. Phones sync by sound.
+7.2|Alice is on desktop. Bob joins on mobile.
+10.5|Alice signs a claim: five thousand for ten units delivered. It stays pending.
+16.5|She copies her log as a token. Bob merges it, and the claim appears on his phone.
+22.8|Bob acknowledges. Tokens travel back and forth, so each side holds the other's counter-signature.
+30.5|Both sides read Agreed, with mirrored balances. The verification reports are clean.

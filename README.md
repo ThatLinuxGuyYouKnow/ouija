@@ -10,9 +10,8 @@ Tamper-evident, offline-first shared state. Two devices sync over zero-server ch
 | `packages/core` | Signed per-author hash-chained logs, merge, equivocation, checkpoints |
 | `packages/sync` | Summary/delta protocol, token codec, framing |
 | `packages/transports` | Token, QR, LAN adapters behind one `Transport` interface |
-| `apps/ledger` | App 1: zero-trust micro-merchant ledger (claims + acknowledgements) |
-| `apps/incident` | App 2: air-gapped incident chain-of-custody |
-| `apps/ghost-waves` | Demo: asynchronous space-invaders duel played over copy/paste tokens |
+| `apps/ledger` | Signed claims between two people, synced phone-to-phone by sound (copy/paste token fallback) |
+| `apps/haunt-transport` | Offline file send/receive over looping animated QR, built on the same transports |
 | `.kiro/` | Specs, steering and hooks used to build this |
 
 ## What Ouija guarantees

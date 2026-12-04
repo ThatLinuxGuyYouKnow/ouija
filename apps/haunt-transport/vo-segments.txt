@@ -1,0 +1,8 @@
+# Voiceover segments for haunt.mp4 (39.49 s).
+# Format per line: START_SECONDS|TEXT  (blank lines and # lines ignored)
+0.4|Haunt Transport. Files fly as looping Q R codes. No Wi-Fi, no Bluetooth, no server.
+7.0|The sender picks a file. This pumpkin picture becomes seventy nine Q R spells, looping four times a second.
+14.5|The codes can wear skins. Plain, Frankenstein, skeleton head.
+19.5|The receiver is a phone in flight mode. Radios off. This channel is light, not radio.
+27.0|Point the camera at the loop. Spells land in any order, duplicates welcome, until the set completes.
+34.0|And the file returns. The captured pumpkin previews inline, ready to download.

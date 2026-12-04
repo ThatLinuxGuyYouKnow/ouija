@@ -9,7 +9,7 @@
  *  - page loads: network first, cached shell when offline
  *  - other same-origin GETs: cache first, refreshed in the background
  */
-const LG_RELEASE = "0.1.0+03613a44"; // LG-RELEASE: rewritten by build.mjs
+const LG_RELEASE = "0.1.0+0f7423f1"; // LG-RELEASE: rewritten by build.mjs
 const CACHE = `ledger-${LG_RELEASE}`;
 const ASSETS = [
   "./",
@@ -18,7 +18,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./build/ledger.03613a44.js", // LG-BUNDLE: rewritten by build.mjs
+  "./build/ledger.0f7423f1.js", // LG-BUNDLE: rewritten by build.mjs
 ];
 
 self.addEventListener("install", (event) => {
