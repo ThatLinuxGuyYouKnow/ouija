@@ -25,7 +25,7 @@ function loadEsbuild(appDir) {
   } catch {
     /* fall back to the pnpm store */
   }
-  const store = join(appDir, "..", "..", "node_modules", ".pnpm");
+  const store = join(pkgs, "..", "node_modules", ".pnpm");
   const hit = readdirSync(store).find((d) => d === "esbuild" || d.startsWith("esbuild@"));
   if (!hit) throw new Error("esbuild not found: run `npx -y esbuild --version` once, then re-run.");
   const p = join(store, hit, "node_modules", "esbuild");

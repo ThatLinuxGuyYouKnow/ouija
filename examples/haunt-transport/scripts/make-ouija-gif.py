@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build apps/haunt-transport/ouija.gif — OUIJA text in Creepster + animated working board."""
+"""Build examples/haunt-transport/ouija.gif — OUIJA text in Creepster + animated working board."""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import math, os
 
 BASE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in dir() else os.getcwd()
-FONT_DIR = "/home/alabi-ayobami/seance/apps/haunt-transport/fonts"
-OUT = "/home/alabi-ayobami/seance/apps/haunt-transport/ouija.gif"
+FONT_DIR = "/home/alabi-ayobami/seance/examples/haunt-transport/fonts"
+OUT = "/home/alabi-ayobami/seance/examples/haunt-transport/ouija.gif"
 
 W, H = 600, 380
 CREEP = ImageFont.truetype(os.path.join(FONT_DIR, "creepster.ttf"), 96)

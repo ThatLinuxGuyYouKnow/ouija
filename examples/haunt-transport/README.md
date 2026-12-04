@@ -14,7 +14,7 @@ built *on top of* the Ouija skeleton. The fountain/wire/pack/QR send+scan code n
 ## Run it (fully offline)
 
 ```sh
-cd apps/haunt-transport
+cd examples/haunt-transport
 python3 -m http.server 8080   # any static server; still offline
 # open http://localhost:8080/index.html
 # installable as a PWA from the browser menu (see below)
@@ -101,7 +101,7 @@ The app now uses only `crc32Hex` from `@ouija/sync` and the `QrCanvas` type from
 | `renderQrLoop`/`scanQrLoop` *pattern* | `src/send.ts`, `src/receive.ts` | mirrored (haunt carries files, not sync `Message`s, so it owns the loop with index reporting) |
 
 Verify the hard rule yourself: `git status --short` shows only new files
-under `apps/haunt-transport/` — zero modifications to the skeleton.
+under `examples/haunt-transport/` — zero modifications to the skeleton.
 
 ## Spell designs (sender picks, receiver reads all of them)
 

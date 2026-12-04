@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kokoro (local, free) voiceover for sync-demo.mp4. Run with the myvenv python:
-   /home/alabi-ayobami/myvenv/bin/python apps/ledger/vo_kokoro.py [voice]
-   Output: apps/ledger/sync-demo-vo-kokoro.mp4 (video untouched, narration added)
+   /home/alabi-ayobami/myvenv/bin/python examples/ledger/vo_kokoro.py [voice]
+   Output: examples/ledger/sync-demo-vo-kokoro.mp4 (video untouched, narration added)
 """
 import os
 import subprocess

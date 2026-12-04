@@ -833,7 +833,7 @@
   var enc2 = new TextEncoder();
   var dec2 = new TextDecoder("utf-8", { fatal: true });
 
-  // apps/haunt-transport/src/main.ts
+  // examples/haunt-transport/src/main.ts
   var CHUNK_OPTIONS = [240, 320, 420, 512];
   var el = byId;
   function humanBytes(n) {

@@ -11,5 +11,5 @@ export default defineConfig({
       "@ouija/transports": p("./packages/transports/src/index.ts"),
     },
   },
-  test: { include: ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts"] },
+  test: { include: ["packages/*/test/**/*.test.ts", "examples/*/test/**/*.test.ts", "template/test/**/*.test.ts"] },
 });

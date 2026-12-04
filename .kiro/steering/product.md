@@ -19,5 +19,5 @@ Two devices exchange state over zero-server channels (copy/paste tokens first, t
 apps -> transports -> sync -> core. Core has no I/O. Sync deals in bytes and frames, never in transports.
 
 ## Hackathon constraints (Kiroween 2026, Skeleton Crew)
-- Two distinct apps in separate folders: `apps/ledger`, `apps/incident`.
+- Template layout: `template/` (starter app) plus two distinct example apps in `examples/ledger` and `examples/haunt-transport`. `packages/` (core, sync, transports) stays.
 - `.kiro/` must stay committed. LICENSE must stay at the root.

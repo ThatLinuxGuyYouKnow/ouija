@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ouija Template</title>
+  <meta name="theme-color" content="#10131a" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <h1>Ouija Template</h1>
+    <p class="sub">Signed shared notes. No server. Sync by copy and paste.</p>
+    <p class="me">Your key: <code id="me-key"></code></p>
+
+    <form id="note-form" class="card">
+      <input id="note" maxlength="140" placeholder="Write a note" autocomplete="off" required />
+      <button class="primary">Add</button>
+    </form>
+    <ul id="notes"></ul>
+
+    <section class="card">
+      <h2>Sync</h2>
+      <button id="copy">Copy my token</button>
+      <textarea id="paste" rows="3" placeholder="Paste the other person's token"></textarea>
+      <button id="import">Merge</button>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+  <script src="./build/template.2f868d21.js"></script>
+</body>
+</html>

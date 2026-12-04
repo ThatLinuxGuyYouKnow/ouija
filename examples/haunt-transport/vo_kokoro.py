@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Kokoro (local, free) voiceover for haunt.mp4. Run with the myvenv python:
-   /home/alabi-ayobami/myvenv/bin/python apps/haunt-transport/vo_kokoro.py [voice]
+   /home/alabi-ayobami/myvenv/bin/python examples/haunt-transport/vo_kokoro.py [voice]
    Output: haunt-vo-kokoro.mp4 (repo root; video untouched, narration added)
 """
 import os

@@ -1,53 +1,55 @@
 #!/usr/bin/env bash
-# Generate Groq TTS voiceover for sync-demo.mp4 and mux it in.
-# Prerequisite: org admin must accept the Orpheus model terms once at
-#   https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english
-# Usage: GROQ_KEY='gsk_...' ./vo-groq.sh   (optional: GROQ_VOICE=tara|leah|leo|...)
-# Output: apps/ledger/sync-demo-vo.mp4 (video untouched, narration added)
+# Generate Deepgram TTS voiceover for sync-demo.mp4 and mux it in.
+# Usage: DG_KEY='<deepgram-api-key>' ./vo.sh
+# Output: examples/ledger/sync-demo-vo.mp4 (video untouched, AAC narration added)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-: "${GROQ_KEY:?Set GROQ_KEY to your Groq API key}"
-MODEL="${GROQ_MODEL:-canopylabs/orpheus-v1-english}"
-VOICE="${GROQ_VOICE:-autumn}"
+: "${DG_KEY:?Set DG_KEY to your Deepgram API key}"
+MODEL="${DG_MODEL:-aura-2-thalia-en}"
 VIDEO="sync-demo.mp4"
 SEGMENTS="vo-segments.txt"
-WORK="vo-work-groq"
+WORK="vo-work"
 OUT="sync-demo-vo.mp4"
 
 mkdir -p "$WORK"
-rm -f "$WORK"/seg-*.wav "$WORK"/delayed-*.m4a "$WORK/delays.env"
+rm -f "$WORK"/seg-*.mp3 "$WORK"/delayed-*.m4a
 
 i=0
+> "$WORK/inputs.txt"
 while IFS= read -r line; do
   case "$line" in ''|\#*) continue;; esac
   start="${line%%|*}"
   text="${line#*|}"
   i=$((i+1))
-  seg=$(printf "$WORK/seg-%02d.wav" "$i")
+  seg=$(printf "$WORK/seg-%02d.mp3" "$i")
   echo "[$i @ ${start}s] $text"
   code=$(curl -s --max-time 90 -X POST \
-    "https://api.groq.com/openai/v1/audio/speech" \
-    -H "Authorization: Bearer ${GROQ_KEY}" \
+    "https://api.deepgram.com/v1/speak?model=${MODEL}" \
+    -H "Authorization: Token ${DG_KEY}" \
     -H "Content-Type: application/json" \
-    -d "$(python3 -c 'import json,sys; print(json.dumps({"model": sys.argv[1], "voice": sys.argv[2], "input": sys.argv[3], "response_format": "wav"}))' "$MODEL" "$VOICE" "$text")" \
+    -d "$(python3 -c 'import json,sys; print(json.dumps({"text": sys.argv[1]}))' "$text")" \
     -o "$seg" -w "%{http_code}")
   if [ "$code" != "200" ]; then
     echo "TTS failed (http $code): $(head -c 300 "$seg")"
     exit 1
   fi
+  # Re-encode each segment and push it to its timestamp
   start_ms=$(python3 -c "print(int(float('$start')*1000))")
   ffmpeg -nostdin -y -v error -i "$seg" -c:a aac "$WORK/delayed-$(printf '%02d' "$i").m4a"
+  echo "file 'delayed-$(printf '%02d' "$i").m4a'" >> "$WORK/inputs.txt"
   echo "DELAY_$i=$start_ms" >> "$WORK/delays.env"
 done < "$SEGMENTS"
 
+# Build adelay + amix filter across all segments
 n=$i
 filter=""
 inputs=""
 for j in $(seq 1 "$n"); do
   ms=$(grep "^DELAY_$j=" "$WORK/delays.env" | cut -d= -f2)
+  idx=$((j-1))
   inputs="$inputs -i $WORK/delayed-$(printf '%02d' "$j").m4a"
-  filter="${filter}[$((j-1)):a]adelay=${ms}|${ms}[a$j];"
+  filter="${filter}[$idx:a]adelay=${ms}|${ms}[a$j];"
 done
 for j in $(seq 1 "$n"); do filter="${filter}[a$j]"; done
 # shellcheck disable=SC2086

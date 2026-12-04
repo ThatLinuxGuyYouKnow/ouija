@@ -16,6 +16,6 @@
   "scripts": {
     "build": "node ./build.mjs",
     "demo": "node ./scripts/demo.mjs",
-    "test": "vitest run --root ../.. apps/ledger/test"
+    "test": "vitest run --root ../.. examples/ledger/test"
   }
 }

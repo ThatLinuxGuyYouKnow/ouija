@@ -6,7 +6,7 @@
   "description": "Offline multimedia send/receive over animated Halloween QR, built on the Ouija skeleton (untouched).",
   "scripts": {
     "build": "node ./build.mjs",
-    "test": "vitest run --root ../.. apps/haunt-transport/test"
+    "test": "vitest run --root ../.. examples/haunt-transport/test"
   },
   "dependencies": {
     "@ouija/sync": "workspace:*",

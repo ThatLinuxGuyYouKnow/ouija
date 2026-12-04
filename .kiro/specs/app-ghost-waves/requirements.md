@@ -3,7 +3,7 @@
 Two players play the same seeded invader waves on their own devices, at different times, and swap short copy/paste tokens. Each player sees the opponent's previous run as a ghost. The match is a signed log; nobody can edit a score or take back a run without evidence.
 
 ## Scope
-- This is a third demo app (`apps/ghost-waves`). It does not replace `apps/ledger` or `apps/incident`.
+- This is a third demo app (`apps/ghost-waves`). It does not replace `examples/ledger` or `apps/incident`.
 - First version: token transport only. The live QR cannon mode is a later spec.
 
 ## Requirements

@@ -14,5 +14,5 @@
       "@ouija/transports": ["./packages/transports/src/index.ts"]
     }
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/*/src"]
+  "include": ["packages/*/src", "packages/*/test", "examples/*/src", "template/src", "template/test"]
 }

@@ -1,4 +1,4 @@
-# Voiceover segments for apps/ledger/sync-demo.mp4 (39.83 s: 3 s title + demo).
+# Voiceover segments for examples/ledger/sync-demo.mp4 (39.83 s: 3 s title + demo).
 # Format per line: START_SECONDS|TEXT  (blank lines and # lines ignored)
 0.4|Ouija Ledger. Signed claims between two people. No server, no internet. Phones sync by sound.
 7.2|Alice is on desktop. Bob joins on mobile.
