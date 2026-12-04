@@ -5,5 +5,11 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "dependencies": { "@ouija/core": "workspace:*", "@ouija/sync": "workspace:*", "@ouija/transports": "workspace:*" }
+  "dependencies": {
+    "@ouija/core": "workspace:*",
+    "@ouija/sync": "workspace:*",
+    "@ouija/transports": "workspace:*",
+    "@noble/ed25519": "^2.1.0",
+    "@noble/hashes": "^1.5.0"
+  }
 }
